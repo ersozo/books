@@ -33,6 +33,8 @@ docker compose -f compose.dev.yaml up --build   # http://localhost:5173
 
 Docker olmadan: `bun install && bun run dev`
 
+Kodun yapısı ve tasarım kararları için [ARCHITECTURE.md](ARCHITECTURE.md) dosyasına bak.
+
 ## Yedekleme
 
 ```sh
