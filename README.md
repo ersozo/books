@@ -42,6 +42,21 @@ docker compose exec app bun run backup          # /data/backup-<tarih>.sqlite
 docker compose cp app:/data/<dosya> .
 ```
 
+### Yedekten geri yükleme
+
+Uygulamadaki mevcut verilerin yerine yedektekiler geçer. Mevcut veriler lazımsa önce onların da yedeğini al ve dışarı kopyala.
+
+```sh
+docker compose stop app
+docker compose cp <dosya> app:/data/yedek.sqlite
+docker compose run --rm app sh -c 'cd /data && cp yedek.sqlite books.sqlite && rm -f books.sqlite-wal books.sqlite-shm yedek.sqlite'
+docker compose up -d
+```
+
+`-wal` ve `-shm` dosyaları eski veritabanına aittir; kalırlarsa geri yüklenen veriyi bozabilirler. Hesaplar ve parolalar da yedeğin alındığı ana döner.
+
+Sıfırlanmış ya da yeni kurulmuş bir uygulamaya yüklerken önce `docker compose up -d` çalıştır; ilk hesabı oluşturmana gerek yoktur.
+
 ## Sıfırlama
 
 Yalnızca kitapları silmek için her kitabın sayfasındaki "Sil" düğmesi yeterlidir; hesaplar kalır.
