@@ -1,0 +1,136 @@
+import { beforeEach, expect, test } from "bun:test";
+import { createApp } from "./app.ts";
+import { openDb } from "./db/index.ts";
+
+let app: ReturnType<typeof createApp>;
+
+beforeEach(() => {
+  app = createApp(openDb(":memory:"), {
+    lookup: async () => ({ found: { title: "1984" }, unavailable: false }),
+  });
+});
+
+/** A client that keeps its own session cookie. */
+function client() {
+  let cookie = "";
+  return async (method: string, path: string, body?: unknown) => {
+    const res = await app.request(`/api${path}`, {
+      method,
+      headers: { cookie, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie;
+    const text = await res.text();
+    return { status: res.status, body: text ? JSON.parse(text) : null };
+  };
+}
+
+async function admin() {
+  const call = client();
+  await call("POST", "/auth/setup", { username: "ayse", name: "Ayşe", password: "parola123" });
+  return call;
+}
+
+async function member(adminCall: ReturnType<typeof client>) {
+  await adminCall("POST", "/users", { username: "can", name: "Can", password: "parola456" });
+  const call = client();
+  await call("POST", "/auth/login", { username: "can", password: "parola456" });
+  return call;
+}
+
+const madonna = {
+  title: "Kürk Mantolu Madonna",
+  authors: ["Sabahattin Ali"],
+  genres: ["Roman"],
+  isbn: "978-975-363-802-9",
+  room: "Salon",
+};
+
+test("setup runs once and the API needs a session", async () => {
+  expect((await client()("GET", "/books")).status).toBe(401);
+  expect((await client()("GET", "/auth/status")).body).toEqual({ needsSetup: true, user: null });
+  const call = await admin();
+  expect((await call("GET", "/auth/status")).body.user.role).toBe("admin");
+  const again = await client()("POST", "/auth/setup", { username: "eve", name: "Eve", password: "parola123" });
+  expect(again.status).toBe(409);
+  await call("POST", "/auth/logout");
+  expect((await call("GET", "/books")).status).toBe(401);
+});
+
+test("repeated failed logins are blocked", async () => {
+  await admin();
+  const call = client();
+  const attempts = Array.from({ length: 10 }, () => call("POST", "/auth/login", { username: "ayse", password: "x" }));
+  expect((await Promise.all(attempts)).every((r) => r.status === 401)).toBe(true);
+  expect((await call("POST", "/auth/login", { username: "ayse", password: "parola123" })).status).toBe(429);
+});
+
+test("only admins manage users, and removing one ends their session", async () => {
+  const ayse = await admin();
+  const can = await member(ayse);
+  expect((await can("GET", "/users")).status).toBe(403);
+  const id = (await can("GET", "/auth/status")).body.user.id;
+  expect((await ayse("DELETE", `/users/${id}`)).status).toBe(204);
+  expect((await can("GET", "/books")).status).toBe(401);
+});
+
+test("books are found by Turkish-insensitive text, ISBN and filters", async () => {
+  const call = await admin();
+  await call("POST", "/books", madonna);
+  await call("POST", "/books", { title: "Çalıkuşu", authors: ["Reşat Nuri Güntekin"] });
+  const titles = async (qs: string) =>
+    (await call("GET", `/books?${qs}`)).body.items.map((b: { title: string }) => b.title);
+
+  expect(await titles("q=KURK+ali")).toEqual(["Kürk Mantolu Madonna"]);
+  expect(await titles("q=calikusu")).toEqual(["Çalıkuşu"]);
+  expect(await titles("q=978-9753638029")).toEqual(["Kürk Mantolu Madonna"]);
+  expect(await titles("genre=Roman&room=Salon")).toEqual(["Kürk Mantolu Madonna"]);
+  expect(await titles("sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna"]);
+  expect(await titles("sort=author")).toEqual(["Kürk Mantolu Madonna", "Çalıkuşu"]);
+  expect((await call("GET", "/books?limit=1")).body.total).toBe(2);
+});
+
+test("editing replaces authors in order and drops unused names", async () => {
+  const call = await admin();
+  const { id } = (await call("POST", "/books", madonna)).body;
+  const res = await call("PUT", `/books/${id}`, { ...madonna, authors: ["Z Yazar", "A Yazar"], genres: [] });
+  expect(res.body.authors).toEqual(["Z Yazar", "A Yazar"]);
+  const facets = (await call("GET", "/books/facets")).body;
+  expect(facets.authors).toEqual(["A Yazar", "Z Yazar"]);
+  expect(facets.genres).toEqual([]);
+});
+
+test("reading state is private to each user", async () => {
+  const ayse = await admin();
+  const can = await member(ayse);
+  const { id } = (await ayse("POST", "/books", madonna)).body;
+  await ayse("PUT", `/books/${id}/reading`, { status: "read", rating: 5, notes: "Harika" });
+  expect((await can("GET", `/books/${id}`)).body.reading).toMatchObject({ status: "unread", notes: null });
+  expect((await ayse("GET", "/books?status=read")).body.total).toBe(1);
+  expect((await can("GET", "/books?status=read")).body.total).toBe(0);
+  expect((await can("GET", "/books?status=unread")).body.total).toBe(1);
+});
+
+test("a book has one open loan and keeps its history", async () => {
+  const call = await admin();
+  const { id } = (await call("POST", "/books", madonna)).body;
+  await call("POST", `/books/${id}/loans`, { borrower: "Mehmet", lentAt: "2026-01-10" });
+  expect((await call("POST", `/books/${id}/loans`, { borrower: "Elif", lentAt: "2026-01-11" })).status).toBe(409);
+  expect((await call("GET", "/books?lent=1")).body.items[0].lentTo).toBe("Mehmet");
+  expect((await call("POST", `/books/${id}/return`, { returnedAt: "2026-01-01" })).status).toBe(400);
+  await call("POST", `/books/${id}/return`, { returnedAt: "2026-02-01" });
+  await call("POST", `/books/${id}/loans`, { borrower: "Elif", lentAt: "2026-02-02" });
+  expect((await call("GET", `/books/${id}`)).body.loans).toHaveLength(2);
+  expect((await call("DELETE", `/books/${id}`)).status).toBe(204);
+  expect((await call("GET", `/books/${id}`)).status).toBe(404);
+});
+
+test("lookup reports copies already owned", async () => {
+  const call = await admin();
+  await call("POST", "/books", madonna);
+  expect((await call("GET", "/lookup/9789753638029")).body).toMatchObject({
+    existing: [{ title: "Kürk Mantolu Madonna" }],
+    found: { title: "1984" },
+  });
+  expect((await call("GET", "/lookup/123")).status).toBe(400);
+});

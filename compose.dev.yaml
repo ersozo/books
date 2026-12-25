@@ -1,0 +1,37 @@
+# Development with live reload: docker compose -f compose.dev.yaml up --build
+# Only sources are mounted; node_modules stay in the image, so rebuild after
+# changing dependencies.
+name: books-dev
+
+services:
+  api:
+    build: { context: ., target: dev }
+    working_dir: /app/apps/api
+    command: bun run dev
+    environment:
+      DATABASE_PATH: /data/books.sqlite
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./apps/api/drizzle:/app/apps/api/drizzle
+      - ./packages/shared/src:/app/packages/shared/src
+      - data:/data
+
+  web:
+    build: { context: ., target: dev }
+    working_dir: /app/apps/web
+    command: bun run dev
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
+      - ./apps/web/index.html:/app/apps/web/index.html
+      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on: [api]
+
+volumes:
+  data:

@@ -1,0 +1,41 @@
+# Kitaplık
+
+Evdeki kitapları kaydetmek, aramak ve ödünç verilenleri takip etmek için web uygulaması. Telefonda ana ekrana eklenebilir (PWA).
+
+## Çalıştırma
+
+```sh
+docker compose up -d --build      # http://localhost:3000
+```
+
+İlk açılışta oluşturulan hesap yönetici olur; diğer aile üyelerini "hesap" sayfasından ekler. Sunucuyu internete açmadan önce bu hesabı oluştur.
+
+Ayarlar için `.env.example` dosyasını `.env` olarak kopyala. `GOOGLE_BOOKS_API_KEY` isteğe bağlıdır.
+
+Barkod okutmak için telefonda HTTPS gerekir (tarayıcı kuralı).
+
+## Sunucuya kurulum (HTTPS)
+
+Gerekenler: Docker kurulu bir sunucu, sunucunun IP adresine yönlenen bir alan adı (A kaydı) ve dışarıya açık 80 ile 443 portları.
+
+1. Projeyi sunucuya kopyala.
+2. `.env.example` dosyasını `.env` olarak kopyala; `COMPOSE_FILE` ve `DOMAIN` satırlarını aç, kendi alan adını yaz.
+3. `docker compose up -d --build` çalıştır. Caddy sertifikayı kendisi alır ve yeniler.
+4. Hemen `https://<alan-adın>` adresini açıp ilk hesabı oluştur; siteye ilk giren kişi yönetici olur.
+
+Güncellemek için yeni kodu kopyalayıp 3. adımı tekrarla. Veriler `data` volume'unda kalır; `docker compose down -v` onları siler.
+
+## Geliştirme
+
+```sh
+docker compose -f compose.dev.yaml up --build   # http://localhost:5173
+```
+
+Docker olmadan: `bun install && bun run dev`
+
+## Yedekleme
+
+```sh
+docker compose exec app bun run backup          # /data/backup-<tarih>.sqlite
+docker compose cp app:/data/<dosya> .
+```
