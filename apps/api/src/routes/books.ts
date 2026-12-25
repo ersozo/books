@@ -12,7 +12,7 @@ import {
   normalizeIsbn,
   readingInputSchema,
 } from "@books/shared";
-import { type SQL, and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { type SQL, and, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -132,7 +132,7 @@ export function bookRoutes(db: Db) {
 
   return new Hono<AppEnv>()
     .get("/", query(bookQuerySchema), (c) => {
-      const { q, status, genre, room, lent, sort, offset, limit } = c.req.valid("query");
+      const { q, status, genre, noGenre, room, lent, sort, offset, limit } = c.req.valid("query");
       const myStatus = sql<Reading["status"]>`coalesce(${readings.status}, 'unread')`;
 
       const isbn = normalizeIsbn(q);
@@ -141,6 +141,7 @@ export function bookRoutes(db: Db) {
       if (status) where.push(sql`${myStatus} = ${status}`);
       if (room) where.push(eq(books.room, room));
       if (lent) where.push(isNotNull(loans.id));
+      if (noGenre) where.push(notInArray(books.id, db.select({ id: bookGenres.bookId }).from(bookGenres)));
       if (genre) {
         const tagged = db
           .select({ id: bookGenres.bookId })

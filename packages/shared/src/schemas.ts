@@ -93,6 +93,8 @@ export const bookQuerySchema = z.object({
   q: z.string().max(200).default(""),
   status: z.enum(readingStatuses).optional(),
   genre: z.string().optional(),
+  /** Only books without any genre. */
+  noGenre: z.literal("1").optional(),
   room: z.string().optional(),
   lent: z.literal("1").optional(),
   sort: z.enum(bookSorts).default("recent"),

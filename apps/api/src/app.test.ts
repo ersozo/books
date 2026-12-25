@@ -85,6 +85,7 @@ test("books are found by Turkish-insensitive text, ISBN and filters", async () =
   expect(await titles("q=calikusu")).toEqual(["Çalıkuşu"]);
   expect(await titles("q=978-9753638029")).toEqual(["Kürk Mantolu Madonna"]);
   expect(await titles("genre=Roman&room=Salon")).toEqual(["Kürk Mantolu Madonna"]);
+  expect(await titles("noGenre=1")).toEqual(["Çalıkuşu"]);
   expect(await titles("sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna"]);
   expect(await titles("sort=author")).toEqual(["Kürk Mantolu Madonna", "Çalıkuşu"]);
   expect((await call("GET", "/books?limit=1")).body.total).toBe(2);

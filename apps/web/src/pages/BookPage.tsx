@@ -1,6 +1,6 @@
 import { type BookDetail, type Reading, type ReadingStatus, readingStatuses } from "@books/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, bookQuery, queryClient, refreshBooks } from "../api.ts";
 import { Cover } from "../components/Cover.tsx";
@@ -22,8 +22,19 @@ export function BookPage() {
 
   const series = book.seriesName && [book.seriesName, book.seriesVolume].filter((v) => v !== null).join(", cilt ");
   const place = [book.room, book.bookcase, book.shelf].filter(Boolean).join(" / ");
-  const facts: [string, string | number | null][] = [
-    ["Tür", book.genres.join(", ")],
+  const facts: [string, ReactNode][] = [
+    [
+      "Tür",
+      book.genres.length > 0 && (
+        <span className="genres">
+          {book.genres.map((genre) => (
+            <Link key={genre} to={`/?${new URLSearchParams({ genre })}`} className="button">
+              {genre}
+            </Link>
+          ))}
+        </span>
+      ),
+    ],
     ["Yayınevi", book.publisher],
     ["Çevirmen", book.translator],
     ["Orijinal adı", book.originalTitle],
@@ -226,6 +237,7 @@ function ReadingForm({ book }: { book: BookDetail }) {
 }
 
 function Loans({ book }: { book: BookDetail }) {
+  const [lending, setLending] = useState(false);
   const [borrower, setBorrower] = useState("");
   const [date, setDate] = useState(today());
   const open = book.loans.find((l) => !l.returnedAt);
@@ -237,6 +249,7 @@ function Loans({ book }: { book: BookDetail }) {
         ? api<BookDetail>("POST", `/books/${book.id}/return`, { returnedAt: date })
         : api<BookDetail>("POST", `/books/${book.id}/loans`, { borrower, lentAt: date }),
     onSuccess: (updated) => {
+      setLending(false);
       setBorrower("");
       setDate(today());
       onBookChanged(updated);
@@ -247,6 +260,13 @@ function Loans({ book }: { book: BookDetail }) {
     submit.mutate();
   };
 
+  const cancel = () => {
+    submit.reset();
+    setLending(false);
+    setBorrower("");
+    setDate(today());
+  };
+
   return (
     <section>
       <h2>Ödünç</h2>
@@ -255,19 +275,30 @@ function Loans({ book }: { book: BookDetail }) {
           <strong>{open.borrower}</strong> {formatDate(open.lentAt)} tarihinde aldı.
         </p>
       )}
-      <form onSubmit={onSubmit} className="inline-form">
-        {!open && (
+      {!open && !lending ? (
+        <button onClick={() => setLending(true)}>Ödünç ver</button>
+      ) : (
+        <form onSubmit={onSubmit} className="inline-form">
+          {!open && (
+            <label>
+              Kime
+              <input autoFocus required value={borrower} onChange={(e) => setBorrower(e.target.value)} />
+            </label>
+          )}
           <label>
-            Kime
-            <input required value={borrower} onChange={(e) => setBorrower(e.target.value)} />
+            {open ? "İade tarihi" : "Veriliş tarihi"}
+            <input type="date" required value={date} min={open?.lentAt} onChange={(e) => setDate(e.target.value)} />
           </label>
-        )}
-        <label>
-          {open ? "İade tarihi" : "Veriliş tarihi"}
-          <input type="date" required value={date} min={open?.lentAt} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <button disabled={submit.isPending}>{open ? "İade alındı" : "Ödünç ver"}</button>
-      </form>
+          <button className={open ? undefined : "primary"} disabled={submit.isPending}>
+            {open ? "İade alındı" : "Ödünç ver"}
+          </button>
+          {!open && (
+            <button type="button" onClick={cancel}>
+              Vazgeç
+            </button>
+          )}
+        </form>
+      )}
       {submit.error && <p role="alert">{submit.error.message}</p>}
       {past.length > 0 && (
         <ul className="history">

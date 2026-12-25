@@ -7,6 +7,9 @@ import { Cover } from "../components/Cover.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { statusLabels } from "../format.ts";
 
+// Genre names never contain a line break, so this cannot clash with one.
+const NO_GENRE = "\n";
+
 export function LibraryPage() {
   // Search and filters live in the URL, so the back button returns to the same list.
   const [params, setParams] = useSearchParams();
@@ -22,6 +25,19 @@ export function LibraryPage() {
       },
       { replace: true },
     );
+
+  const setGenre = (value: string) =>
+    setParams(
+      (prev) => {
+        prev.delete("genre");
+        prev.delete("noGenre");
+        if (value === NO_GENRE) prev.set("noGenre", "1");
+        else if (value) prev.set("genre", value);
+        return prev;
+      },
+      { replace: true },
+    );
+  const genre = params.has("noGenre") ? NO_GENRE : (params.get("genre") ?? "");
 
   const clearFilters = () => {
     setSearch("");
@@ -47,7 +63,7 @@ export function LibraryPage() {
   });
   const items = books.data?.pages.flatMap((p) => p.items) ?? [];
   const total = books.data?.pages[0]?.total ?? 0;
-  const filtered = ["q", "status", "genre", "room", "lent"].some((key) => params.has(key));
+  const filtered = ["q", "status", "genre", "noGenre", "room", "lent"].some((key) => params.has(key));
 
   return (
     <>
@@ -75,11 +91,12 @@ export function LibraryPage() {
         <div className="chips">
           <select
             aria-label="Tür"
-            className={params.get("genre") ? "on" : undefined}
-            value={params.get("genre") ?? ""}
-            onChange={(e) => setParam("genre", e.target.value)}
+            className={genre ? "on" : undefined}
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
           >
             <option value="">Tüm türler</option>
+            <option value={NO_GENRE}>Türü yok</option>
             {facets?.genres.map((g) => <option key={g}>{g}</option>)}
           </select>
           <select
