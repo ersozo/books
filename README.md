@@ -35,6 +35,19 @@ Docker olmadan: `bun install && bun run dev`
 
 Kodun yapısı ve tasarım kararları için [ARCHITECTURE.md](ARCHITECTURE.md) dosyasına bak.
 
+## Listeyi içe aktarma
+
+Google Sheets veya Excel'deki bir kitap listesini ekler. İlk satırda `Eser`, `Yazar`, `Yayınevi` ve `Tür` başlıkları olmalı; yalnızca `Eser` zorunludur. Listeyi virgülle ayrılmış CSV (UTF-8) olarak indir, sonra:
+
+```sh
+docker compose cp liste.csv app:/data/liste.csv
+docker compose exec app bun run import /data/liste.csv             # önizleme, hiçbir şey yazmaz
+docker compose exec app bun run backup
+docker compose exec app bun run import /data/liste.csv --kaydet    # kitapları ekler
+```
+
+Eser, yazar ve yayınevi aynı olan kitaplar bir kez eklenir; komutu tekrar çalıştırmak kitapları çoğaltmaz. Hata olursa hiçbir kitap eklenmez.
+
 ## Yedekleme
 
 ```sh

@@ -21,7 +21,7 @@ import type { Db } from "../db/index.ts";
 import { authors, bookAuthors, bookGenres, books, genres, loans, readings } from "../db/schema.ts";
 import { idParam, jsonBody, query } from "../validate.ts";
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 const UNREAD: Reading = { status: "unread", startedAt: null, finishedAt: null, rating: null, notes: null };
 
@@ -66,6 +66,18 @@ function setNames(tx: Tx, bookId: number, input: BookInput) {
 function pruneNames(tx: Tx) {
   tx.run(sql`delete from authors where id not in (select author_id from book_authors)`);
   tx.run(sql`delete from genres where id not in (select genre_id from book_genres)`);
+}
+
+/** Adds a validated book with its names and derived columns; returns the new id. */
+export function insertBook(tx: Tx, input: BookInput): number {
+  const { authors: _a, genres: _g, ...columns } = input;
+  const book = tx
+    .insert(books)
+    .values({ ...columns, ...derivedColumns(input) })
+    .returning({ id: books.id })
+    .get();
+  setNames(tx, book.id, input);
+  return book.id;
 }
 
 export function bookRoutes(db: Db) {
@@ -198,16 +210,7 @@ export function bookRoutes(db: Db) {
     .get("/:id", (c) => c.json(detail(idParam(c), c.var.user.id)))
     .post("/", jsonBody(bookInputSchema), (c) => {
       const input = c.req.valid("json");
-      const { authors: _a, genres: _g, ...columns } = input;
-      const id = db.transaction((tx) => {
-        const book = tx
-          .insert(books)
-          .values({ ...columns, ...derivedColumns(input) })
-          .returning({ id: books.id })
-          .get();
-        setNames(tx, book.id, input);
-        return book.id;
-      });
+      const id = db.transaction((tx) => insertBook(tx, input));
       return c.json(detail(id, c.var.user.id), 201);
     })
     .put("/:id", jsonBody(bookInputSchema), (c) => {

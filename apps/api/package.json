@@ -7,7 +7,8 @@
     "start": "bun src/index.ts",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "backup": "bun src/backup.ts"
+    "backup": "bun src/backup.ts",
+    "import": "bun src/import.ts"
   },
   "dependencies": {
     "@books/shared": "workspace:*",
