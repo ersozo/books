@@ -7,6 +7,13 @@
     <meta name="theme-color" content="#0c1513" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
+    <script>
+      // Applied before the first paint, so a fixed theme does not flash. See src/theme.ts.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>Kitaplık</title>
   </head>
   <body>

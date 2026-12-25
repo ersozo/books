@@ -18,6 +18,12 @@
   color: var(--text);
   background: var(--bg);
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 * {
   box-sizing: border-box;
 }
@@ -676,6 +682,12 @@ dd {
 }
 .stars label.on {
   color: var(--star);
+}
+.segmented.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.segmented + .hint {
+  margin: 0.75rem 0 0;
 }
 .history,
 .members {

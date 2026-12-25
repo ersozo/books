@@ -4,6 +4,9 @@ import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { Avatar } from "../components/Avatar.tsx";
 import { api, authQuery, queryClient } from "../api.ts";
+import { type Theme, saveTheme, storedTheme, themes } from "../theme.ts";
+
+const themeLabels: Record<Theme, string> = { system: "Sistem", light: "Açık", dark: "Koyu" };
 
 const formValues = (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault();
@@ -32,9 +35,36 @@ export function AccountPage({ user }: { user: User }) {
         <button onClick={() => logout.mutate()}>Çıkış yap</button>
       </header>
       {logout.error && <p role="alert">{logout.error.message}</p>}
+      <ThemeSection />
       <PasswordForm />
       {user.role === "admin" && <Members me={user} />}
     </>
+  );
+}
+
+function ThemeSection() {
+  const [theme, setTheme] = useState(storedTheme);
+  return (
+    <section>
+      <h2 id="theme-title">Görünüm</h2>
+      <div className="segmented three" role="radiogroup" aria-labelledby="theme-title">
+        {themes.map((t) => (
+          <label key={t}>
+            <input
+              type="radio"
+              name="theme"
+              checked={theme === t}
+              onChange={() => {
+                setTheme(t);
+                saveTheme(t);
+              }}
+            />
+            {themeLabels[t]}
+          </label>
+        ))}
+      </div>
+      <p className="muted hint">Bu seçim yalnızca bu cihazda geçerlidir. “Sistem”, cihazının ayarını izler.</p>
+    </section>
   );
 }
 
