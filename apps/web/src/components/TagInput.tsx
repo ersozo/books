@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import { Icon } from "./Icon.tsx";
 
 type Props = {
   id: string;
@@ -31,7 +32,7 @@ export function TagInput({ id, values, onChange, suggestions, placeholder }: Pro
         <span className="tag" key={value}>
           {value}
           <button type="button" aria-label={`${value} kaldır`} onClick={() => onChange(values.filter((v) => v !== value))}>
-            ×
+            <Icon name="close" />
           </button>
         </span>
       ))}

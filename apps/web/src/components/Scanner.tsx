@@ -64,7 +64,13 @@ export function Scanner({ onScan, onClose }: { onScan: (isbn: string) => void; o
 
   return (
     <dialog ref={dialog} className="scanner" onClose={onClose} aria-label="Barkod okut">
-      {error ? <p role="alert">{error}</p> : <video ref={video} playsInline muted />}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <div className="viewfinder">
+          <video ref={video} playsInline muted />
+        </div>
+      )}
       {!error && <p>Kitabın arkasındaki barkodu kameraya göster.</p>}
       <button type="button" onClick={onClose}>
         Kapat

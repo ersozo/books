@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, lazy, Suspense, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, bookQuery, facetsQuery, lookup, refreshBooks } from "../api.ts";
+import { Icon } from "../components/Icon.tsx";
 import { TagInput } from "../components/TagInput.tsx";
 
 const Scanner = lazy(() => import("../components/Scanner.tsx").then((m) => ({ default: m.Scanner })));
@@ -152,6 +153,7 @@ function BookForm({ initial, save, onSaved, allowAnother }: FormProps) {
           <input id="isbn" inputMode="text" value={book.isbn ?? ""} onChange={(e) => set("isbn", e.target.value)} />
         </Field>
         <button type="button" onClick={() => setScanning(true)}>
+          <Icon name="barcode" />
           Barkod okut
         </button>
         <button
@@ -215,7 +217,7 @@ function BookForm({ initial, save, onSaved, allowAnother }: FormProps) {
       </section>
 
       {submit.error && <p role="alert">{submit.error.message}</p>}
-      <div className="actions">
+      <div className="actions save-bar">
         <button className="primary" disabled={submit.isPending} onClick={() => (another.current = false)}>
           Kaydet
         </button>

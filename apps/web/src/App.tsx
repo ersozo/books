@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Route, Routes } from "react-router";
 import { authQuery } from "./api.ts";
+import { Avatar } from "./components/Avatar.tsx";
+import { Icon, Logo } from "./components/Icon.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { AuthPage } from "./pages/AuthPage.tsx";
 import { BookPage } from "./pages/BookPage.tsx";
@@ -24,15 +26,22 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">
-          Kitaplık
-        </Link>
-        <nav>
-          <NavLink to="/account">{user.name}</NavLink>
-          <Link to="/books/new" className="button primary">
-            Kitap ekle
+        <div className="topbar-inner">
+          <Link to="/" className="brand">
+            <Logo />
+            Kitaplık
           </Link>
-        </nav>
+          <nav>
+            <NavLink to="/account" className="account-link">
+              <Avatar name={user.name} />
+              <span>{user.name}</span>
+            </NavLink>
+            <Link to="/books/new" className="button primary">
+              <Icon name="plus" />
+              Kitap ekle
+            </Link>
+          </nav>
+        </div>
       </header>
       <main className="page">
         <Routes>

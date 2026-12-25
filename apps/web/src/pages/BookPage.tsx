@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, bookQuery, queryClient, refreshBooks } from "../api.ts";
 import { Cover } from "../components/Cover.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { formatDate, statusLabels, today } from "../format.ts";
 
 /** Stores the book returned by a mutation and refreshes the lists. */
@@ -14,13 +15,14 @@ function onBookChanged(book: BookDetail) {
 
 export function BookPage() {
   const id = Number(useParams().id);
+  const navigate = useNavigate();
   const { data: book, error } = useQuery(bookQuery(id));
   if (error) return <p role="alert">{error.message}</p>;
   if (!book) return null;
 
   const series = book.seriesName && [book.seriesName, book.seriesVolume].filter((v) => v !== null).join(", cilt ");
+  const place = [book.room, book.bookcase, book.shelf].filter(Boolean).join(" / ");
   const facts: [string, string | number | null][] = [
-    ["Yeri", [book.room, book.bookcase, book.shelf].filter(Boolean).join(" / ")],
     ["Tür", book.genres.join(", ")],
     ["Yayınevi", book.publisher],
     ["Çevirmen", book.translator],
@@ -36,11 +38,23 @@ export function BookPage() {
   return (
     <article className="book">
       <aside>
-        <Cover id={book.id} title={book.title} url={book.coverUrl} />
+        {/* Going back keeps the list's filters; a page opened directly has no history to return to. */}
+        <button className="quiet" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))}>
+          <Icon name="back" />
+          Geri
+        </button>
+        <Cover id={book.id} title={book.title} authors={book.authors} url={book.coverUrl} />
       </aside>
       <div>
         <h1>{book.title}</h1>
         <p className="byline">{book.authors.join(", ")}</p>
+        {place && (
+          <p className="place">
+            <Icon name="pin" />
+            <span className="visually-hidden">Yeri: </span>
+            {place}
+          </p>
+        )}
         <dl>
           {facts
             .filter(([, value]) => value)
@@ -113,31 +127,40 @@ function ReadingForm({ book }: { book: BookDetail }) {
     <section>
       <h2>Okuma kaydın</h2>
       <form onSubmit={onSubmit}>
+        <fieldset>
+          <legend>Durum</legend>
+          <div className="segmented">
+            {readingStatuses.map((s) => (
+              <label key={s}>
+                <input type="radio" name="status" checked={reading.status === s} onChange={() => setStatus(s)} />
+                {statusLabels[s]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Puan</legend>
+          <div className="stars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className={n <= (reading.rating ?? 0) ? "on" : undefined}>
+                <input
+                  type="radio"
+                  name="rating"
+                  aria-label={`${n} yıldız`}
+                  checked={reading.rating === n}
+                  onChange={() => update({ rating: n })}
+                />
+                ★
+              </label>
+            ))}
+            {reading.rating !== null && (
+              <button type="button" className="quiet" onClick={() => update({ rating: null })}>
+                Puanı kaldır
+              </button>
+            )}
+          </div>
+        </fieldset>
         <div className="fields narrow">
-          <label>
-            Durum
-            <select value={reading.status} onChange={(e) => setStatus(e.target.value as ReadingStatus)}>
-              {readingStatuses.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabels[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Puan
-            <select
-              value={reading.rating ?? ""}
-              onChange={(e) => update({ rating: e.target.value ? Number(e.target.value) : null })}
-            >
-              <option value="">Puan yok</option>
-              {[5, 4, 3, 2, 1].map((n) => (
-                <option key={n} value={n}>
-                  {"★".repeat(n)}
-                </option>
-              ))}
-            </select>
-          </label>
           <label>
             Başlama
             <input type="date" value={reading.startedAt ?? ""} onChange={(e) => update({ startedAt: e.target.value || null })} />

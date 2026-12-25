@@ -2,6 +2,7 @@ import type { User } from "@books/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
+import { Avatar } from "../components/Avatar.tsx";
 import { api, authQuery, queryClient } from "../api.ts";
 
 const formValues = (e: FormEvent<HTMLFormElement>) => {
@@ -22,9 +23,14 @@ export function AccountPage({ user }: { user: User }) {
   });
   return (
     <>
-      <h1>{user.name}</h1>
-      <p className="muted">{user.username}</p>
-      <button onClick={() => logout.mutate()}>Çıkış yap</button>
+      <header className="profile">
+        <Avatar name={user.name} />
+        <div>
+          <h1>{user.name}</h1>
+          <p className="muted">{user.username}</p>
+        </div>
+        <button onClick={() => logout.mutate()}>Çıkış yap</button>
+      </header>
       {logout.error && <p role="alert">{logout.error.message}</p>}
       <PasswordForm />
       {user.role === "admin" && <Members me={user} />}
@@ -74,8 +80,11 @@ function Members({ me }: { me: User }) {
       <ul className="members">
         {members.data?.map((m) => (
           <li key={m.id}>
-            <span>
-              {m.name} <span className="muted">{m.username}</span>
+            <span className="member">
+              <Avatar name={m.name} />
+              <span>
+                <strong>{m.name}</strong> <span className="muted">{m.username}</span>
+              </span>
             </span>
             {m.id !== me.id &&
               (removing === m.id ? (

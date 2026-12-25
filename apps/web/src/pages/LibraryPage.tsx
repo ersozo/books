@@ -1,9 +1,10 @@
 import { readingStatuses } from "@books/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { facetsQuery, fetchBooks } from "../api.ts";
 import { Cover } from "../components/Cover.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { statusLabels } from "../format.ts";
 
 export function LibraryPage() {
@@ -21,6 +22,12 @@ export function LibraryPage() {
       },
       { replace: true },
     );
+
+  const clearFilters = () => {
+    setSearch("");
+    const sort = params.get("sort");
+    setParams(sort ? { sort } : {}, { replace: true });
+  };
 
   useEffect(() => {
     if (search === (params.get("q") ?? "")) return;
@@ -45,45 +52,73 @@ export function LibraryPage() {
   return (
     <>
       <search className="filters">
-        <input
-          type="search"
-          aria-label="Kitaplarda ara"
-          placeholder="Eser, yazar, yayınevi veya ISBN ara"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select aria-label="Okuma durumu" value={params.get("status") ?? ""} onChange={(e) => setParam("status", e.target.value)}>
-          <option value="">Tüm durumlar</option>
+        <div className="search-box">
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label="Kitaplarda ara"
+            placeholder="Eser, yazar, yayınevi veya ISBN ara"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="chips" role="group" aria-label="Okuma durumu">
+          <Chip on={!params.get("status")} onClick={() => setParam("status", "")}>
+            Tümü
+          </Chip>
           {readingStatuses.map((s) => (
-            <option key={s} value={s}>
+            <Chip key={s} on={params.get("status") === s} onClick={() => setParam("status", s)}>
               {statusLabels[s]}
-            </option>
+            </Chip>
           ))}
-        </select>
-        <select aria-label="Tür" value={params.get("genre") ?? ""} onChange={(e) => setParam("genre", e.target.value)}>
-          <option value="">Tüm türler</option>
-          {facets?.genres.map((g) => <option key={g}>{g}</option>)}
-        </select>
-        <select aria-label="Oda" value={params.get("room") ?? ""} onChange={(e) => setParam("room", e.target.value)}>
-          <option value="">Tüm odalar</option>
-          {facets?.rooms.map((r) => <option key={r}>{r}</option>)}
-        </select>
+        </div>
+        <div className="chips">
+          <select
+            aria-label="Tür"
+            className={params.get("genre") ? "on" : undefined}
+            value={params.get("genre") ?? ""}
+            onChange={(e) => setParam("genre", e.target.value)}
+          >
+            <option value="">Tüm türler</option>
+            {facets?.genres.map((g) => <option key={g}>{g}</option>)}
+          </select>
+          <select
+            aria-label="Oda"
+            className={params.get("room") ? "on" : undefined}
+            value={params.get("room") ?? ""}
+            onChange={(e) => setParam("room", e.target.value)}
+          >
+            <option value="">Tüm odalar</option>
+            {facets?.rooms.map((r) => <option key={r}>{r}</option>)}
+          </select>
+          <Chip on={params.has("lent")} onClick={() => setParam("lent", params.has("lent") ? "" : "1")}>
+            Ödünçte
+          </Chip>
+        </div>
+      </search>
+
+      {books.error && <p role="alert">{books.error.message}</p>}
+      <div className="list-head">
+        <p className="muted" aria-live="polite">
+          {books.data && `${total} kitap`}
+        </p>
+        {filtered && (
+          <button className="quiet" onClick={clearFilters}>
+            Filtreleri temizle
+          </button>
+        )}
         <select aria-label="Sıralama" value={params.get("sort") ?? ""} onChange={(e) => setParam("sort", e.target.value)}>
           <option value="">Son eklenen</option>
           <option value="title">Eser adı</option>
           <option value="author">Yazar soyadı</option>
         </select>
-        <label className="check">
-          <input type="checkbox" checked={params.has("lent")} onChange={(e) => setParam("lent", e.target.checked ? "1" : "")} />
-          Ödünçte
-        </label>
-      </search>
-
-      {books.error && <p role="alert">{books.error.message}</p>}
-      {books.data && (
-        <p className="muted" aria-live="polite">
-          {total} kitap
-        </p>
+      </div>
+      {books.isPending && (
+        <div className="grid" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} className="cover skeleton" />
+          ))}
+        </div>
       )}
       {books.data && !items.length && (
         <div className="empty">
@@ -95,6 +130,7 @@ export function LibraryPage() {
           </p>
           {!filtered && (
             <Link to="/books/new" className="button primary">
+              <Icon name="plus" />
               Kitap ekle
             </Link>
           )}
@@ -105,7 +141,7 @@ export function LibraryPage() {
           <li key={book.id}>
             <Link to={`/books/${book.id}`}>
               <div className="cover-frame">
-                <Cover id={book.id} title={book.title} url={book.coverUrl} />
+                <Cover id={book.id} title={book.title} authors={book.authors} url={book.coverUrl} />
                 {book.lentTo && <span className="stamp">Ödünç: {book.lentTo}</span>}
               </div>
               <strong>{book.title}</strong>
@@ -121,5 +157,13 @@ export function LibraryPage() {
         </button>
       )}
     </>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={onClick}>
+      {children}
+    </button>
   );
 }
