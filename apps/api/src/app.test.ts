@@ -101,6 +101,25 @@ test("editing replaces authors in order and drops unused names", async () => {
   expect(facets.genres).toEqual([]);
 });
 
+test("bulk update adds genres and fills only the given location fields", async () => {
+  const call = await admin();
+  const a = (await call("POST", "/books", { ...madonna, shelf: "1" })).body.id;
+  const b = (await call("POST", "/books", { title: "Çalıkuşu" })).body.id;
+  const c = (await call("POST", "/books", { title: "Nutuk" })).body.id;
+  const res = await call("POST", "/books/bulk", { ids: [a, b, 999], genres: ["Klasik"], room: "Çalışma odası" });
+  expect(res.body).toEqual({ updated: 2 });
+  expect((await call("GET", `/books/${a}`)).body).toMatchObject({
+    authors: ["Sabahattin Ali"],
+    genres: ["Klasik", "Roman"],
+    room: "Çalışma odası",
+    shelf: "1",
+  });
+  // The search text follows the new genre.
+  expect((await call("GET", "/books?q=klasik")).body.total).toBe(2);
+  expect((await call("GET", `/books/${c}`)).body).toMatchObject({ genres: [], room: null });
+  expect((await call("POST", "/books/bulk", { ids: [a], room: " " })).status).toBe(400);
+});
+
 test("reading state is private to each user", async () => {
   const ayse = await admin();
   const can = await member(ayse);

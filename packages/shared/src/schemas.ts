@@ -59,6 +59,18 @@ export const bookInputSchema = z.object({
 });
 export type BookInput = z.output<typeof bookInputSchema>;
 
+/** Changes many books at once: genres are added, blank location fields are left as they are. */
+export const bulkUpdateSchema = z
+  .object({
+    ids: z.array(z.number().int().positive()).min(1, "Kitap seç").max(5000),
+    genres: nameList,
+    room: optionalText(100),
+    bookcase: optionalText(100),
+    shelf: optionalText(100),
+  })
+  .refine((b) => b.genres.length || b.room || b.bookcase || b.shelf, { message: "Bir tür veya yer yaz" });
+export type BulkUpdate = z.output<typeof bulkUpdateSchema>;
+
 export const readingStatuses = ["unread", "reading", "read", "abandoned"] as const;
 export type ReadingStatus = (typeof readingStatuses)[number];
 

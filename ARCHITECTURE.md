@@ -74,6 +74,7 @@ Bir istek sırasıyla şuralardan geçer:
 | `GET /api/books` | Arama, filtre, sıralama, sayfalama | Üye |
 | `GET /api/books/facets` | Kullanımdaki değerler (öneri ve filtreler için) | Üye |
 | `POST /api/books`, `GET`, `PUT`, `DELETE /api/books/:id` | Kitap işlemleri; `PUT` kitabın tamamını değiştirir | Üye |
+| `POST /api/books/bulk` | Seçilen kitaplara tür ekler, oda, dolap veya raf yazar | Üye |
 | `PUT /api/books/:id/reading` | Kendi okuma durumunu yazar | Üye |
 | `POST /api/books/:id/loans`, `/return` | Ödünç verir, iade alır | Üye |
 | `GET /api/lookup/:isbn` | Kitap bilgisini dış kaynaklardan getirir | Üye |

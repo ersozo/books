@@ -6,6 +6,7 @@ import {
   type Reading,
   bookInputSchema,
   bookQuerySchema,
+  bulkUpdateSchema,
   fold,
   loanInputSchema,
   loanReturnSchema,
@@ -78,6 +79,12 @@ export function insertBook(tx: Tx, input: BookInput): number {
     .get();
   setNames(tx, book.id, input);
   return book.id;
+}
+
+function updateBook(tx: Tx, id: number, input: BookInput) {
+  const { authors: _a, genres: _g, ...columns } = input;
+  tx.update(books).set({ ...columns, ...derivedColumns(input) }).where(eq(books.id, id)).run();
+  setNames(tx, id, input);
 }
 
 export function bookRoutes(db: Db) {
@@ -214,15 +221,25 @@ export function bookRoutes(db: Db) {
       const id = db.transaction((tx) => insertBook(tx, input));
       return c.json(detail(id, c.var.user.id), 201);
     })
+    .post("/bulk", jsonBody(bulkUpdateSchema), (c) => {
+      const { ids, genres: added, ...location } = c.req.valid("json");
+      const place = Object.fromEntries(Object.entries(location).filter(([, value]) => value));
+      const updated = db.transaction((tx) => {
+        // Books deleted by someone else in the meantime are skipped.
+        const existing = tx.select({ id: books.id }).from(books).where(inArray(books.id, ids)).all();
+        for (const { id } of existing) {
+          const { id: _id, reading: _r, loans: _l, ...book } = detail(id, c.var.user.id);
+          updateBook(tx, id, { ...book, ...place, genres: [...new Set([...book.genres, ...added])] });
+        }
+        return existing.length;
+      });
+      return c.json({ updated });
+    })
     .put("/:id", jsonBody(bookInputSchema), (c) => {
       const id = idParam(c);
       assertExists(id);
       const input = c.req.valid("json");
-      const { authors: _a, genres: _g, ...columns } = input;
-      db.transaction((tx) => {
-        tx.update(books).set({ ...columns, ...derivedColumns(input) }).where(eq(books.id, id)).run();
-        setNames(tx, id, input);
-      });
+      db.transaction((tx) => updateBook(tx, id, input));
       return c.json(detail(id, c.var.user.id));
     })
     .delete("/:id", (c) => {

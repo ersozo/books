@@ -472,7 +472,8 @@ section textarea {
     gap: 2.5rem 1.75rem;
   }
 }
-.grid a {
+.grid a,
+.grid label {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -480,6 +481,66 @@ section textarea {
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+.grid label {
+  position: relative;
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.grid label > input {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.grid label .cover.blank {
+  padding-right: 2.75rem;
+}
+.grid label:has(:checked) .cover {
+  outline: 4px solid var(--primary);
+  outline-offset: 3px;
+}
+.select-toggle {
+  margin-left: auto;
+}
+.list-head .select-toggle + select {
+  margin-left: 0;
+}
+.select-bar {
+  position: sticky;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 2rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.select-bar > span {
+  flex: 1 1 11rem;
+  font-weight: 600;
+}
+.bulk {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: inherit;
+}
+.bulk::backdrop {
+  background: #000a;
 }
 .grid strong {
   line-height: 1.3;
@@ -493,7 +554,8 @@ section textarea {
   margin-bottom: 0.8rem;
   transition: translate 0.2s ease-out;
 }
-.grid a:hover .cover-frame {
+.grid a:hover .cover-frame,
+.grid label:hover .cover-frame {
   translate: 0 -6px;
 }
 .cover {

@@ -1,8 +1,9 @@
-import { readingStatuses } from "@books/shared";
+import { type BookSummary, readingStatuses } from "@books/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { facetsQuery, fetchBooks } from "../api.ts";
+import { BulkDialog } from "../components/BulkDialog.tsx";
 import { Cover } from "../components/Cover.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { statusLabels } from "../format.ts";
@@ -51,8 +52,25 @@ export function LibraryPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // null means the page is not in selection mode.
+  const [selected, setSelected] = useState<ReadonlySet<number> | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [updated, setUpdated] = useState(0);
+  const listKey = params.toString();
+  // A new filter hides the chosen books, and hidden books must not be changed by accident.
+  useEffect(() => setSelected((s) => s && new Set()), [listKey]);
+  const select = (ids: ReadonlySet<number> | null) => {
+    setUpdated(0);
+    setSelected(ids);
+  };
+  const toggle = (id: number) => {
+    const next = new Set(selected);
+    if (!next.delete(id)) next.add(id);
+    select(next);
+  };
+
   const books = useInfiniteQuery({
-    queryKey: ["books", "list", params.toString()],
+    queryKey: ["books", "list", listKey],
     queryFn: ({ pageParam }) => fetchBooks(params, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
@@ -124,6 +142,11 @@ export function LibraryPage() {
             Filtreleri temizle
           </button>
         )}
+        {(items.length > 0 || selected) && (
+          <button className="quiet select-toggle" onClick={() => select(selected ? null : new Set())}>
+            {selected ? "Seçimi bitir" : "Seç"}
+          </button>
+        )}
         <select aria-label="Sıralama" value={params.get("sort") ?? ""} onChange={(e) => setParam("sort", e.target.value)}>
           <option value="">Son eklenen</option>
           <option value="title">Eser adı</option>
@@ -157,25 +180,16 @@ export function LibraryPage() {
       <ul className="grid">
         {items.map((book) => (
           <li key={book.id}>
-            <Link to={`/books/${book.id}`}>
-              <div className="cover-frame">
-                <Cover id={book.id} title={book.title} authors={book.authors} url={book.coverUrl} />
-                {book.lentTo && <span className="stamp">Ödünç: {book.lentTo}</span>}
-              </div>
-              <strong>{book.title}</strong>
-              <span className="muted">{book.authors.join(", ")}</span>
-              {(book.status !== "unread" || book.rating !== null) && (
-                <span className="mine">
-                  {book.status !== "unread" && <span className={`status ${book.status}`}>{statusLabels[book.status]}</span>}
-                  {book.rating !== null && (
-                    <span className="rating">
-                      <span aria-hidden="true">★ {book.rating}</span>
-                      <span className="visually-hidden">Puanın: {book.rating}</span>
-                    </span>
-                  )}
-                </span>
-              )}
-            </Link>
+            {selected ? (
+              <label>
+                <input type="checkbox" checked={selected.has(book.id)} onChange={() => toggle(book.id)} />
+                <BookCard book={book} />
+              </label>
+            ) : (
+              <Link to={`/books/${book.id}`}>
+                <BookCard book={book} />
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -183,6 +197,38 @@ export function LibraryPage() {
         <button className="more" disabled={books.isFetchingNextPage} onClick={() => books.fetchNextPage()}>
           Daha fazla göster
         </button>
+      )}
+
+      {selected && (
+        <div className="select-bar">
+          <span role="status">
+            {updated > 0 ? `${updated} kitap güncellendi` : selected.size ? `${selected.size} kitap seçili` : "Kitaplara dokunarak seç"}
+          </span>
+          {selected.size > 0 ? (
+            <button onClick={() => select(new Set())}>Seçimi temizle</button>
+          ) : (
+            <button
+              disabled={!items.length || books.isPlaceholderData}
+              onClick={() => select(new Set(items.map((b) => b.id)))}
+            >
+              Görünenleri seç ({items.length})
+            </button>
+          )}
+          <button className="primary" disabled={!selected.size} onClick={() => setAssigning(true)}>
+            Tür veya yer ata
+          </button>
+        </div>
+      )}
+      {selected && assigning && (
+        <BulkDialog
+          ids={[...selected]}
+          onClose={() => setAssigning(false)}
+          onDone={(count) => {
+            setAssigning(false);
+            setSelected(new Set());
+            setUpdated(count);
+          }}
+        />
       )}
     </>
   );
@@ -193,5 +239,29 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     <button type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={onClick}>
       {children}
     </button>
+  );
+}
+
+function BookCard({ book }: { book: BookSummary }) {
+  return (
+    <>
+      <div className="cover-frame">
+        <Cover id={book.id} title={book.title} authors={book.authors} url={book.coverUrl} />
+        {book.lentTo && <span className="stamp">Ödünç: {book.lentTo}</span>}
+      </div>
+      <strong>{book.title}</strong>
+      <span className="muted">{book.authors.join(", ")}</span>
+      {(book.status !== "unread" || book.rating !== null) && (
+        <span className="mine">
+          {book.status !== "unread" && <span className={`status ${book.status}`}>{statusLabels[book.status]}</span>}
+          {book.rating !== null && (
+            <span className="rating">
+              <span aria-hidden="true">★ {book.rating}</span>
+              <span className="visually-hidden">Puanın: {book.rating}</span>
+            </span>
+          )}
+        </span>
+      )}
+    </>
   );
 }
