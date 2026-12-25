@@ -41,3 +41,23 @@ Kodun yapısı ve tasarım kararları için [ARCHITECTURE.md](ARCHITECTURE.md) d
 docker compose exec app bun run backup          # /data/backup-<tarih>.sqlite
 docker compose cp app:/data/<dosya> .
 ```
+
+## Sıfırlama
+
+Yalnızca kitapları silmek için her kitabın sayfasındaki "Sil" düğmesi yeterlidir; hesaplar kalır.
+
+Her şeyi (kitaplar, hesaplar, puanlar, notlar, ödünç kayıtları) silip baştan başlamak için:
+
+1. Yukarıdaki gibi yedek al ve dosyayı `docker compose cp` ile dışarı kopyala. Kopyanın oluştuğunu kontrol et; `/data` içindeki yedekler de silinecek.
+2. Verileri sil ve uygulamayı yeniden başlat:
+
+   ```sh
+   docker compose down -v      # geri alınamaz
+   docker compose up -d
+   ```
+
+3. Uygulamayı açıp ilk hesabı hemen oluştur; ilk giren kişi yönetici olur.
+
+HTTPS kurulumunda `-v`, Caddy'nin sertifikasını da siler; Caddy açılışta yenisini alır.
+
+`-v` olmadan `docker compose down` yalnızca uygulamayı durdurur, veriler kalır.
