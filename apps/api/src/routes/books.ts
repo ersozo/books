@@ -143,6 +143,8 @@ export function bookRoutes(db: Db) {
         title: [books.sortTitle, books.id],
         // Books without an author go last.
         author: [sql`${books.sortAuthor} = ''`, books.sortAuthor, books.sortTitle, books.id],
+        // The user's own rating; SQLite puts unrated books (null) last.
+        rating: [desc(readings.rating), books.sortTitle, books.id],
       }[sort];
 
       const rows = db
@@ -151,6 +153,7 @@ export function bookRoutes(db: Db) {
           title: books.title,
           coverUrl: books.coverUrl,
           status: myStatus,
+          rating: readings.rating,
           lentTo: loans.borrower,
           total: sql<number>`count(*) over ()`,
         })

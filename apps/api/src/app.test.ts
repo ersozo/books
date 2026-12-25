@@ -111,6 +111,22 @@ test("reading state is private to each user", async () => {
   expect((await can("GET", "/books?status=unread")).body.total).toBe(1);
 });
 
+test("books list and sort by the user's own rating", async () => {
+  const ayse = await admin();
+  const can = await member(ayse);
+  const add = async (title: string) => (await ayse("POST", "/books", { title })).body.id;
+  const [a, b] = [await add("A"), await add("B")];
+  await add("C");
+  await ayse("PUT", `/books/${a}/reading`, { status: "read", rating: 2 });
+  await ayse("PUT", `/books/${b}/reading`, { status: "read", rating: 5 });
+  await can("PUT", `/books/${a}/reading`, { status: "read", rating: 4 });
+  const ratings = async (call: typeof ayse) =>
+    (await call("GET", "/books?sort=rating")).body.items.map((i: { title: string; rating: number | null }) => [i.title, i.rating]);
+
+  expect(await ratings(ayse)).toEqual([["B", 5], ["A", 2], ["C", null]]);
+  expect(await ratings(can)).toEqual([["A", 4], ["B", null], ["C", null]]);
+});
+
 test("a book has one open loan and keeps its history", async () => {
   const call = await admin();
   const { id } = (await call("POST", "/books", madonna)).body;

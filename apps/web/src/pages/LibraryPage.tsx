@@ -111,6 +111,7 @@ export function LibraryPage() {
           <option value="">Son eklenen</option>
           <option value="title">Eser adı</option>
           <option value="author">Yazar soyadı</option>
+          <option value="rating">Puanım</option>
         </select>
       </div>
       {books.isPending && (
@@ -146,7 +147,17 @@ export function LibraryPage() {
               </div>
               <strong>{book.title}</strong>
               <span className="muted">{book.authors.join(", ")}</span>
-              {book.status !== "unread" && <span className={`status ${book.status}`}>{statusLabels[book.status]}</span>}
+              {(book.status !== "unread" || book.rating !== null) && (
+                <span className="mine">
+                  {book.status !== "unread" && <span className={`status ${book.status}`}>{statusLabels[book.status]}</span>}
+                  {book.rating !== null && (
+                    <span className="rating">
+                      <span aria-hidden="true">★ {book.rating}</span>
+                      <span className="visually-hidden">Puanın: {book.rating}</span>
+                    </span>
+                  )}
+                </span>
+              )}
             </Link>
           </li>
         ))}

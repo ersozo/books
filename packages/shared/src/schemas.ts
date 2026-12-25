@@ -88,7 +88,7 @@ export type Loan = {
   returnedAt: string | null;
 };
 
-export const bookSorts = ["recent", "title", "author"] as const;
+export const bookSorts = ["recent", "title", "author", "rating"] as const;
 export const bookQuerySchema = z.object({
   q: z.string().max(200).default(""),
   status: z.enum(readingStatuses).optional(),
@@ -107,6 +107,8 @@ export type BookSummary = {
   coverUrl: string | null;
   /** Reading status of the requesting user, not of the household. */
   status: ReadingStatus;
+  /** Rating by the requesting user. */
+  rating: number | null;
   lentTo: string | null;
 };
 export type BookPage = { items: BookSummary[]; total: number };

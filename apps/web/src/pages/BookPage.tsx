@@ -1,6 +1,6 @@
 import { type BookDetail, type Reading, type ReadingStatus, readingStatuses } from "@books/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, bookQuery, queryClient, refreshBooks } from "../api.ts";
 import { Cover } from "../components/Cover.tsx";
@@ -101,31 +101,70 @@ function DeleteButton({ id }: { id: number }) {
   );
 }
 
+type ReadingDraft = Partial<Pick<Reading, "startedAt" | "finishedAt" | "notes">>;
+
+/** Status and rating are saved on tap; dates and notes wait in a draft for the save button. */
 function ReadingForm({ book }: { book: BookDetail }) {
-  const [reading, setReading] = useState<Reading>(book.reading);
+  const [saved, setSaved] = useState<Reading>(book.reading);
+  const [draft, setDraft] = useState<ReadingDraft>({});
+  const confirmed = useRef(book.reading);
+  const reading = { ...saved, ...draft };
+
+  const mutationKey = ["reading", book.id];
   const save = useMutation({
-    mutationFn: () => api<BookDetail>("PUT", `/books/${book.id}/reading`, reading),
-    onSuccess: onBookChanged,
+    mutationKey,
+    // Each request replaces the whole record, so quick taps must reach the server in order.
+    scope: { id: mutationKey.join("-") },
+    networkMode: "always",
+    mutationFn: ({ next }: { next: Reading; draft?: ReadingDraft }) =>
+      api<BookDetail>("PUT", `/books/${book.id}/reading`, next),
+    onSuccess: (updated, { draft: sent }) => {
+      confirmed.current = updated.reading;
+      if (sent) setDraft((d) => (d === sent ? {} : d));
+      onBookChanged(updated);
+    },
+    // Taps show at once; after the last request the server's answer counts, also when it failed.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey }) === 1) setSaved(confirmed.current);
+    },
   });
-  const update = (patch: Partial<Reading>) => {
-    save.reset();
-    setReading((r) => ({ ...r, ...patch }));
+
+  const saveNow = (patch: Partial<Reading>) => {
+    const next = { ...saved, ...patch };
+    setSaved(next);
+    save.mutate({ next });
   };
   const setStatus = (status: ReadingStatus) => {
     const patch: Partial<Reading> = { status };
     // Dates are guessed only for changes happening now, not for books read years ago.
-    if (status === "reading") patch.startedAt = reading.startedAt ?? today();
-    if (status === "read" && reading.status === "reading") patch.finishedAt = reading.finishedAt ?? today();
-    update(patch);
+    if (status === "reading" && !reading.startedAt && !reading.finishedAt) patch.startedAt = today();
+    if (status === "read" && saved.status === "reading" && !reading.finishedAt) patch.finishedAt = today();
+    saveNow(patch);
+  };
+  const edit = (patch: ReadingDraft) => {
+    save.reset();
+    setDraft((d) => ({ ...d, ...patch }));
   };
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate();
+    save.mutate({ next: reading, draft });
   };
+  const dirty = Object.keys(draft).length > 0;
+  const message = save.error ? (
+    <p role="alert">{save.error.message}</p>
+  ) : (
+    <span role="status" className="muted">
+      {save.isPending ? "Kaydediliyor…" : save.isSuccess && "Kaydedildi"}
+    </span>
+  );
+  const fromButton = Boolean(save.variables?.draft);
 
   return (
     <section>
-      <h2>Okuma kaydın</h2>
+      <div className="section-head">
+        <h2>Okuma kaydın</h2>
+        {!fromButton && message}
+      </div>
       <form onSubmit={onSubmit}>
         <fieldset>
           <legend>Durum</legend>
@@ -148,13 +187,13 @@ function ReadingForm({ book }: { book: BookDetail }) {
                   name="rating"
                   aria-label={`${n} yıldız`}
                   checked={reading.rating === n}
-                  onChange={() => update({ rating: n })}
+                  onChange={() => saveNow({ rating: n })}
                 />
                 ★
               </label>
             ))}
             {reading.rating !== null && (
-              <button type="button" className="quiet" onClick={() => update({ rating: null })}>
+              <button type="button" className="quiet" onClick={() => saveNow({ rating: null })}>
                 Puanı kaldır
               </button>
             )}
@@ -163,23 +202,22 @@ function ReadingForm({ book }: { book: BookDetail }) {
         <div className="fields narrow">
           <label>
             Başlama
-            <input type="date" value={reading.startedAt ?? ""} onChange={(e) => update({ startedAt: e.target.value || null })} />
+            <input type="date" value={reading.startedAt ?? ""} onChange={(e) => edit({ startedAt: e.target.value || null })} />
           </label>
           <label>
             Bitiş
-            <input type="date" value={reading.finishedAt ?? ""} onChange={(e) => update({ finishedAt: e.target.value || null })} />
+            <input type="date" value={reading.finishedAt ?? ""} onChange={(e) => edit({ finishedAt: e.target.value || null })} />
           </label>
         </div>
         <label>
           Notlar
-          <textarea rows={4} value={reading.notes ?? ""} onChange={(e) => update({ notes: e.target.value })} />
+          <textarea rows={4} value={reading.notes ?? ""} onChange={(e) => edit({ notes: e.target.value })} />
         </label>
-        {save.error && <p role="alert">{save.error.message}</p>}
         <div className="actions">
-          <button className="primary" disabled={save.isPending}>
-            Kaydet
+          <button className="primary" disabled={!dirty || save.isPending}>
+            Tarih ve notları kaydet
           </button>
-          {save.isSuccess && <span role="status">Kaydedildi</span>}
+          {fromButton && message}
           <span className="muted">Bu kaydı yalnızca sen görürsün.</span>
         </div>
       </form>

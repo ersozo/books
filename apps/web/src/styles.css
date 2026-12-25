@@ -14,6 +14,8 @@
   --radius: 0.75rem;
   --radius-lg: 1.25rem;
   --shadow: 0 1px 2px light-dark(#13201d14, #0006), 0 10px 24px -10px light-dark(#13201d4d, #000c);
+  /* Keeps the page from shifting sideways between short and long pages. */
+  scrollbar-gutter: stable;
   font: 16px/1.5 system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -546,8 +548,20 @@ section textarea {
   font-size: 0.8rem;
   font-weight: 700;
 }
-.status {
+.mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
   margin-top: 0.45rem;
+}
+.rating {
+  position: relative;
+  color: light-dark(#8a5a00, #efbe55);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.status {
   padding: 0.1rem 0.6rem;
   border-radius: 99px;
   background: var(--sunken);
@@ -667,6 +681,15 @@ dd {
 .stars label:has(:focus-visible) {
   outline: 3px solid var(--stamp);
   outline-offset: 2px;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.section-head [role="alert"] {
+  margin: 0;
 }
 .stars {
   display: flex;
