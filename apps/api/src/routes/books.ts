@@ -141,7 +141,7 @@ export function bookRoutes(db: Db) {
 
   return new Hono<AppEnv>()
     .get("/", query(bookQuerySchema), (c) => {
-      const { q, status, genre, noGenre, room, lent, sort, offset, limit } = c.req.valid("query");
+      const { q, status, genre, noGenre, room, noShelf, lent, sort, offset, limit } = c.req.valid("query");
       const myStatus = sql<Reading["status"]>`coalesce(${readings.status}, 'unread')`;
 
       const isbn = normalizeIsbn(q);
@@ -149,6 +149,7 @@ export function bookRoutes(db: Db) {
       const where: (SQL | undefined)[] = terms.map((t) => sql`instr(${books.searchText}, ${t}) > 0`);
       if (status) where.push(sql`${myStatus} = ${status}`);
       if (room) where.push(eq(books.room, room));
+      if (noShelf) where.push(isNull(books.shelf));
       if (lent) where.push(isNotNull(loans.id));
       if (noGenre) where.push(notInArray(books.id, db.select({ id: bookGenres.bookId }).from(bookGenres)));
       if (genre) {
@@ -245,8 +246,10 @@ export function bookRoutes(db: Db) {
       return c.json(detail(id, c.var.user.id), 201);
     })
     .post("/bulk", jsonBody(bulkUpdateSchema), (c) => {
-      const { ids, genres: added, ...location } = c.req.valid("json");
-      const place = Object.fromEntries(Object.entries(location).filter(([, value]) => value));
+      const { ids, genres: added, clearPlace, ...location } = c.req.valid("json");
+      const place = clearPlace
+        ? location
+        : Object.fromEntries(Object.entries(location).filter(([, value]) => value));
       const updated = db.transaction((tx) => {
         // Books deleted by someone else in the meantime are skipped.
         const existing = tx.select({ id: books.id }).from(books).where(inArray(books.id, ids)).all();

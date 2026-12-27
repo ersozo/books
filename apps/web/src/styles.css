@@ -215,6 +215,21 @@ label > textarea,
   font-size: 0.9rem;
   font-weight: 600;
 }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.check > input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
 fieldset {
   min-width: 0;
   margin: 0 0 1.25rem;

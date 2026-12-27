@@ -59,7 +59,10 @@ export const bookInputSchema = z.object({
 });
 export type BookInput = z.output<typeof bookInputSchema>;
 
-/** Changes many books at once: genres are added, blank location fields are left as they are. */
+/**
+ * Changes many books at once: genres are added, blank location fields are left as they are.
+ * With `clearPlace` the old location is dropped first, so blank fields end up empty.
+ */
 export const bulkUpdateSchema = z
   .object({
     ids: z.array(z.number().int().positive()).min(1, "Kitap seç").max(5000),
@@ -67,8 +70,11 @@ export const bulkUpdateSchema = z
     room: optionalText(100),
     bookcase: optionalText(100),
     shelf: optionalText(100),
+    clearPlace: z.boolean().default(false),
   })
-  .refine((b) => b.genres.length || b.room || b.bookcase || b.shelf, { message: "Bir tür veya yer yaz" });
+  .refine((b) => b.genres.length || b.room || b.bookcase || b.shelf || b.clearPlace, {
+    message: "Bir tür veya yer yaz",
+  });
 export type BulkUpdate = z.output<typeof bulkUpdateSchema>;
 
 export const readingStatuses = ["unread", "reading", "read", "abandoned"] as const;
@@ -108,6 +114,8 @@ export const bookQuerySchema = z.object({
   /** Only books without any genre. */
   noGenre: z.literal("1").optional(),
   room: z.string().optional(),
+  /** Only books without a shelf, even if their room or bookcase is known. */
+  noShelf: z.literal("1").optional(),
   lent: z.literal("1").optional(),
   sort: z.enum(bookSorts).default("recent"),
   offset: z.coerce.number().int().min(0).default(0),

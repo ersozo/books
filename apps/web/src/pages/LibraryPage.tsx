@@ -8,8 +8,8 @@ import { Cover } from "../components/Cover.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { statusLabels } from "../format.ts";
 
-// Genre names never contain a line break, so this cannot clash with one.
-const NO_GENRE = "\n";
+// Genre and room names never contain a line break, so this cannot clash with one.
+const NONE = "\n";
 
 export function LibraryPage() {
   // Search and filters live in the URL, so the back button returns to the same list.
@@ -27,18 +27,20 @@ export function LibraryPage() {
       { replace: true },
     );
 
-  const setGenre = (value: string) =>
+  /** For a select whose "none" option has its own URL parameter. */
+  const setChoice = (key: string, noneKey: string, value: string) =>
     setParams(
       (prev) => {
-        prev.delete("genre");
-        prev.delete("noGenre");
-        if (value === NO_GENRE) prev.set("noGenre", "1");
-        else if (value) prev.set("genre", value);
+        prev.delete(key);
+        prev.delete(noneKey);
+        if (value === NONE) prev.set(noneKey, "1");
+        else if (value) prev.set(key, value);
         return prev;
       },
       { replace: true },
     );
-  const genre = params.has("noGenre") ? NO_GENRE : (params.get("genre") ?? "");
+  const genre = params.has("noGenre") ? NONE : (params.get("genre") ?? "");
+  const room = params.has("noShelf") ? NONE : (params.get("room") ?? "");
 
   const clearFilters = () => {
     setSearch("");
@@ -81,7 +83,7 @@ export function LibraryPage() {
   });
   const items = books.data?.pages.flatMap((p) => p.items) ?? [];
   const total = books.data?.pages[0]?.total ?? 0;
-  const filtered = ["q", "status", "genre", "noGenre", "room", "lent"].some((key) => params.has(key));
+  const filtered = ["q", "status", "genre", "noGenre", "room", "noShelf", "lent"].some((key) => params.has(key));
 
   return (
     <>
@@ -111,19 +113,20 @@ export function LibraryPage() {
             aria-label="Tür"
             className={genre ? "on" : undefined}
             value={genre}
-            onChange={(e) => setGenre(e.target.value)}
+            onChange={(e) => setChoice("genre", "noGenre", e.target.value)}
           >
             <option value="">Tüm türler</option>
-            <option value={NO_GENRE}>Türü yok</option>
+            <option value={NONE}>Türü yok</option>
             {facets?.genres.map((g) => <option key={g}>{g}</option>)}
           </select>
           <select
             aria-label="Oda"
-            className={params.get("room") ? "on" : undefined}
-            value={params.get("room") ?? ""}
-            onChange={(e) => setParam("room", e.target.value)}
+            className={room ? "on" : undefined}
+            value={room}
+            onChange={(e) => setChoice("room", "noShelf", e.target.value)}
           >
             <option value="">Tüm odalar</option>
+            <option value={NONE}>Rafı yok</option>
             {facets?.rooms.map((r) => <option key={r}>{r}</option>)}
           </select>
           <Chip on={params.has("lent")} onClick={() => setParam("lent", params.has("lent") ? "" : "1")}>
@@ -215,7 +218,7 @@ export function LibraryPage() {
             </button>
           )}
           <button className="primary" disabled={!selected.size} onClick={() => setAssigning(true)}>
-            Tür veya yer ata
+            Tür veya yer değiştir
           </button>
         </div>
       )}

@@ -86,9 +86,12 @@ test("books are found by Turkish-insensitive text, ISBN and filters", async () =
   expect(await titles("q=978-9753638029")).toEqual(["Kürk Mantolu Madonna"]);
   expect(await titles("genre=Roman&room=Salon")).toEqual(["Kürk Mantolu Madonna"]);
   expect(await titles("noGenre=1")).toEqual(["Çalıkuşu"]);
-  expect(await titles("sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna"]);
-  expect(await titles("sort=author")).toEqual(["Kürk Mantolu Madonna", "Çalıkuşu"]);
-  expect((await call("GET", "/books?limit=1")).body.total).toBe(2);
+  await call("POST", "/books", { title: "Nutuk", room: "Salon", shelf: "2" });
+  expect(await titles("noShelf=1&sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna"]);
+  expect(await titles("noShelf=1&q=nutuk")).toEqual([]);
+  expect(await titles("sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna", "Nutuk"]);
+  expect(await titles("sort=author")).toEqual(["Kürk Mantolu Madonna", "Çalıkuşu", "Nutuk"]);
+  expect((await call("GET", "/books?limit=1")).body.total).toBe(3);
 });
 
 test("editing replaces authors in order and drops unused names", async () => {
@@ -118,6 +121,21 @@ test("bulk update adds genres and fills only the given location fields", async (
   expect((await call("GET", "/books?q=klasik")).body.total).toBe(2);
   expect((await call("GET", `/books/${c}`)).body).toMatchObject({ genres: [], room: null });
   expect((await call("POST", "/books/bulk", { ids: [a], room: " " })).status).toBe(400);
+});
+
+test("bulk update can clear the old location", async () => {
+  const call = await admin();
+  const old = { ...madonna, bookcase: "A", shelf: "1" };
+  const a = (await call("POST", "/books", old)).body.id;
+  const b = (await call("POST", "/books", old)).body.id;
+  const c = (await call("POST", "/books", old)).body.id;
+  expect((await call("POST", "/books/bulk", { ids: [a], clearPlace: true })).body).toEqual({ updated: 1 });
+  expect((await call("POST", "/books/bulk", { ids: [b], clearPlace: true, room: "Ofis" })).status).toBe(200);
+  const get = async (id: number) => (await call("GET", `/books/${id}`)).body;
+  expect(await get(a)).toMatchObject({ genres: ["Roman"], room: null, bookcase: null, shelf: null });
+  expect(await get(b)).toMatchObject({ room: "Ofis", bookcase: null, shelf: null });
+  expect(await get(c)).toMatchObject({ room: "Salon", bookcase: "A", shelf: "1" });
+  expect((await call("GET", "/books?noShelf=1")).body.total).toBe(2);
 });
 
 test("reading state is private to each user", async () => {
