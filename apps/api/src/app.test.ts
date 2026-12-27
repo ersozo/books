@@ -86,7 +86,13 @@ test("books are found by Turkish-insensitive text, ISBN and filters", async () =
   expect(await titles("q=978-9753638029")).toEqual(["Kürk Mantolu Madonna"]);
   expect(await titles("genre=Roman&room=Salon")).toEqual(["Kürk Mantolu Madonna"]);
   expect(await titles("noGenre=1")).toEqual(["Çalıkuşu"]);
-  await call("POST", "/books", { title: "Nutuk", room: "Salon", shelf: "2" });
+  await call("POST", "/books", { title: "Nutuk", publisher: "Yapı & Kredi", room: "Salon", shelf: "2" });
+  expect(await titles(`${new URLSearchParams({ publisher: "Yapı & Kredi" })}`)).toEqual(["Nutuk"]);
+  await call("POST", "/books", { title: "Dune", authors: ["Frank Herbert", "Başka Yazar"], translator: "Dost Körpe", seriesName: "Dune", shelf: "1" });
+  for (const [key, value] of [["author", "Başka Yazar"], ["translator", "Dost Körpe"], ["series", "Dune"]] as const) {
+    expect(await titles(`${new URLSearchParams({ [key]: value })}`)).toEqual(["Dune"]);
+  }
+  await call("DELETE", `/books/${(await call("GET", "/books?series=Dune")).body.items[0].id}`);
   expect(await titles("noShelf=1&sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna"]);
   expect(await titles("noShelf=1&q=nutuk")).toEqual([]);
   expect(await titles("sort=title")).toEqual(["Çalıkuşu", "Kürk Mantolu Madonna", "Nutuk"]);

@@ -460,6 +460,13 @@ section textarea {
   border-color: var(--primary);
   color: var(--on-primary);
 }
+.chip.linked {
+  max-width: 18rem;
+}
+.chip.linked span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .chips option {
   background: var(--surface);
   color: var(--text);
@@ -473,8 +480,10 @@ section textarea {
 }
 .list-head p {
   margin: 0;
+  white-space: nowrap;
 }
 .list-head select {
+  flex: 0 1 auto;
   margin-left: auto;
   border-color: transparent;
   background-color: transparent;
@@ -533,6 +542,11 @@ section textarea {
 }
 .select-toggle {
   margin-left: auto;
+}
+@media (max-width: 30rem) {
+  .list-head {
+    gap: 0.1rem;
+  }
 }
 .list-head .select-toggle + select {
   margin-left: 0;
@@ -695,9 +709,10 @@ section textarea {
   }
 }
 .byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   margin: 0 0 1rem;
-  color: var(--muted);
-  font-size: 1.2rem;
 }
 .place {
   display: inline-flex;
@@ -715,9 +730,14 @@ section textarea {
 }
 dl {
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: 1rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  /* Each fact is as wide as its value, so a long name only wraps when it exceeds the whole row. */
+  gap: 1rem 2rem;
+}
+dl > div {
+  min-width: 5rem;
+  max-width: 100%;
 }
 dt {
   color: var(--muted);
@@ -728,19 +748,21 @@ dd {
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-.genres {
+dd:has(.button) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-top: 0.25rem;
 }
-.genres .button {
+.byline .button,
+dd .button {
   min-height: 2.25rem;
   padding: 0.2rem 0.9rem;
   font-size: 0.95rem;
   white-space: normal;
 }
-.genres .button:hover {
+.byline .button:hover,
+dd .button:hover {
   background: var(--primary);
   color: var(--on-primary);
 }

@@ -141,13 +141,25 @@ export function bookRoutes(db: Db) {
 
   return new Hono<AppEnv>()
     .get("/", query(bookQuerySchema), (c) => {
-      const { q, status, genre, noGenre, room, noShelf, lent, sort, offset, limit } = c.req.valid("query");
+      const { q, status, genre, noGenre, author, publisher, translator, series, room, noShelf, lent, sort, offset, limit } =
+        c.req.valid("query");
       const myStatus = sql<Reading["status"]>`coalesce(${readings.status}, 'unread')`;
 
       const isbn = normalizeIsbn(q);
       const terms = isbn ? [isbn] : fold(q).split(" ").filter(Boolean);
       const where: (SQL | undefined)[] = terms.map((t) => sql`instr(${books.searchText}, ${t}) > 0`);
       if (status) where.push(sql`${myStatus} = ${status}`);
+      if (author) {
+        const written = db
+          .select({ id: bookAuthors.bookId })
+          .from(bookAuthors)
+          .innerJoin(authors, eq(authors.id, bookAuthors.authorId))
+          .where(eq(authors.name, author));
+        where.push(inArray(books.id, written));
+      }
+      if (publisher) where.push(eq(books.publisher, publisher));
+      if (translator) where.push(eq(books.translator, translator));
+      if (series) where.push(eq(books.seriesName, series));
       if (room) where.push(eq(books.room, room));
       if (noShelf) where.push(isNull(books.shelf));
       if (lent) where.push(isNotNull(loans.id));

@@ -23,23 +23,12 @@ export function BookPage() {
   const series = book.seriesName && [book.seriesName, book.seriesVolume].filter((v) => v !== null).join(", cilt ");
   const place = [book.room, book.bookcase, book.shelf].filter(Boolean).join(" / ");
   const facts: [string, ReactNode][] = [
-    [
-      "Tür",
-      book.genres.length > 0 && (
-        <span className="genres">
-          {book.genres.map((genre) => (
-            <Link key={genre} to={`/?${new URLSearchParams({ genre })}`} className="button">
-              {genre}
-            </Link>
-          ))}
-        </span>
-      ),
-    ],
-    ["Yayınevi", book.publisher],
-    ["Çevirmen", book.translator],
+    ["Tür", book.genres.length > 0 && book.genres.map((g) => <FilterLink key={g} name="genre" value={g} />)],
+    ["Yayınevi", book.publisher && <FilterLink name="publisher" value={book.publisher} />],
+    ["Çevirmen", book.translator && <FilterLink name="translator" value={book.translator} />],
+    ["Seri", book.seriesName && <FilterLink name="series" value={book.seriesName} label={series} />],
     ["Orijinal adı", book.originalTitle],
     ["Dil", book.language],
-    ["Seri", series],
     ["Basım yılı", book.publishedYear],
     ["Baskı", book.edition],
     ["Sayfa", book.pageCount],
@@ -58,7 +47,13 @@ export function BookPage() {
       </aside>
       <div>
         <h1>{book.title}</h1>
-        <p className="byline">{book.authors.join(", ")}</p>
+        {book.authors.length > 0 && (
+          <p className="byline">
+            {book.authors.map((author) => (
+              <FilterLink key={author} name="author" value={author} />
+            ))}
+          </p>
+        )}
         {place && (
           <p className="place">
             <Icon name="pin" />
@@ -86,6 +81,15 @@ export function BookPage() {
         <Loans key={`loans-${book.id}`} book={book} />
       </div>
     </article>
+  );
+}
+
+/** Opens the library with only the books that share this value. */
+function FilterLink({ name, value, label }: { name: string; value: string; label?: ReactNode }) {
+  return (
+    <Link to={`/?${new URLSearchParams({ [name]: value })}`} className="button">
+      {label ?? value}
+    </Link>
   );
 }
 

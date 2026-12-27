@@ -11,6 +11,13 @@ import { statusLabels } from "../format.ts";
 // Genre and room names never contain a line break, so this cannot clash with one.
 const NONE = "\n";
 
+// Set from a book's page. They have too many values for a select, so they only show while active.
+const LINKED_FILTERS = [
+  ["author", "Yazar"],
+  ["translator", "Çevirmen"],
+  ["series", "Seri"],
+] as const;
+
 export function LibraryPage() {
   // Search and filters live in the URL, so the back button returns to the same list.
   const [params, setParams] = useSearchParams();
@@ -40,6 +47,7 @@ export function LibraryPage() {
       { replace: true },
     );
   const genre = params.has("noGenre") ? NONE : (params.get("genre") ?? "");
+  const publisher = params.get("publisher") ?? "";
   const room = params.has("noShelf") ? NONE : (params.get("room") ?? "");
 
   const clearFilters = () => {
@@ -83,7 +91,7 @@ export function LibraryPage() {
   });
   const items = books.data?.pages.flatMap((p) => p.items) ?? [];
   const total = books.data?.pages[0]?.total ?? 0;
-  const filtered = ["q", "status", "genre", "noGenre", "room", "noShelf", "lent"].some((key) => params.has(key));
+  const filtered = ["q", "status", "genre", "noGenre", "author", "publisher", "translator", "series", "room", "noShelf", "lent"].some((key) => params.has(key));
 
   return (
     <>
@@ -109,6 +117,25 @@ export function LibraryPage() {
           ))}
         </div>
         <div className="chips">
+          {LINKED_FILTERS.map(([key, label]) => {
+            const value = params.get(key);
+            return (
+              value && (
+                <button
+                  key={key}
+                  type="button"
+                  className="chip on linked"
+                  aria-label={`${label}: ${value}, filtreyi kaldır`}
+                  onClick={() => setParam(key, "")}
+                >
+                  <span>
+                    {label}: {value}
+                  </span>
+                  <Icon name="close" />
+                </button>
+              )
+            );
+          })}
           <select
             aria-label="Tür"
             className={genre ? "on" : undefined}
@@ -118,6 +145,15 @@ export function LibraryPage() {
             <option value="">Tüm türler</option>
             <option value={NONE}>Türü yok</option>
             {facets?.genres.map((g) => <option key={g}>{g}</option>)}
+          </select>
+          <select
+            aria-label="Yayınevi"
+            className={publisher ? "on" : undefined}
+            value={publisher}
+            onChange={(e) => setParam("publisher", e.target.value)}
+          >
+            <option value="">Tüm yayınevleri</option>
+            {facets?.publishers.map((p) => <option key={p}>{p}</option>)}
           </select>
           <select
             aria-label="Oda"

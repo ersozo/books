@@ -113,6 +113,10 @@ export const bookQuerySchema = z.object({
   genre: z.string().optional(),
   /** Only books without any genre. */
   noGenre: z.literal("1").optional(),
+  author: z.string().optional(),
+  publisher: z.string().optional(),
+  translator: z.string().optional(),
+  series: z.string().optional(),
   room: z.string().optional(),
   /** Only books without a shelf, even if their room or bookcase is known. */
   noShelf: z.literal("1").optional(),
