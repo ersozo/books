@@ -1,9 +1,10 @@
 import type { User } from "@books/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Avatar } from "../components/Avatar.tsx";
-import { api, authQuery, queryClient } from "../api.ts";
+import { api, authQuery, queryClient, statsQuery } from "../api.ts";
+import { statusLabels } from "../format.ts";
 import { type Theme, saveTheme, storedTheme, themes } from "../theme.ts";
 
 const themeLabels: Record<Theme, string> = { system: "Sistem", light: "Açık", dark: "Koyu" };
@@ -35,10 +36,39 @@ export function AccountPage({ user }: { user: User }) {
         <button onClick={() => logout.mutate()}>Çıkış yap</button>
       </header>
       {logout.error && <p role="alert">{logout.error.message}</p>}
+      <StatsSection />
       <ThemeSection />
       <PasswordForm />
       {user.role === "admin" && <Members me={user} />}
     </>
+  );
+}
+
+function StatsSection() {
+  const { data, error } = useQuery(statsQuery(new Date().getFullYear()));
+  const count = (n?: number) => <strong>{n?.toLocaleString("tr") ?? "–"}</strong>;
+  return (
+    <section>
+      <h2>Okuma durumum</h2>
+      {error && <p role="alert">{error.message}</p>}
+      <div className="stats">
+        <Link to="/">
+          {count(data?.total)}
+          Kitaplıkta toplam
+        </Link>
+        {(["read", "reading", "unread", "abandoned"] as const).map((s) => (
+          <Link key={s} to={`/?status=${s}`}>
+            {count(data?.[s])}
+            {statusLabels[s]}
+          </Link>
+        ))}
+        <div>
+          {count(data?.finishedInYear)}
+          Bu yıl biten
+        </div>
+      </div>
+      <p className="muted hint">“Bu yıl biten”, bitiş tarihi girilmiş kitapları sayar.</p>
+    </section>
   );
 }
 

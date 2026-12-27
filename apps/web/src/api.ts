@@ -1,4 +1,4 @@
-import type { AuthStatus, BookDetail, BookPage, Facets, LookupResult } from "@books/shared";
+import type { AuthStatus, BookDetail, BookPage, BookStats, Facets, LookupResult } from "@books/shared";
 import { QueryCache, QueryClient, queryOptions } from "@tanstack/react-query";
 
 export class ApiError extends Error {
@@ -52,6 +52,12 @@ export const facetsQuery = queryOptions({
   queryKey: ["books", "facets"],
   queryFn: () => api<Facets>("GET", "/books/facets"),
 });
+
+export const statsQuery = (year: number) =>
+  queryOptions({
+    queryKey: ["books", "stats", year],
+    queryFn: () => api<BookStats>("GET", `/books/stats?year=${year}`),
+  });
 
 export const fetchBooks = (params: URLSearchParams, offset: number) => {
   const query = new URLSearchParams(params);

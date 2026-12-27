@@ -128,6 +128,12 @@ export type BookSummary = {
 export type BookPage = { items: BookSummary[]; total: number };
 export type BookDetail = BookInput & { id: number; reading: Reading; loans: Loan[] };
 
+/** The client sends the year, since the server may be in another time zone. */
+export const statsQuerySchema = z.object({ year: z.string().regex(/^\d{4}$/, "Geçersiz yıl") });
+
+/** The household's book count and the requesting user's own reading counts. */
+export type BookStats = { total: number; finishedInYear: number } & Record<ReadingStatus, number>;
+
 /** Values already in use, offered as suggestions and filters. */
 export type Facets = {
   authors: string[];

@@ -131,6 +131,31 @@ test("reading state is private to each user", async () => {
   expect((await can("GET", "/books?status=unread")).body.total).toBe(1);
 });
 
+test("stats count the user's own reading states and books finished in the year", async () => {
+  const ayse = await admin();
+  const can = await member(ayse);
+  const empty = { total: 0, finishedInYear: 0, unread: 0, reading: 0, read: 0, abandoned: 0 };
+  expect((await ayse("GET", "/books/stats?year=2026")).body).toEqual(empty);
+
+  const readings = [
+    { status: "read", finishedAt: "2026-01-01" },
+    { status: "read", finishedAt: "2025-12-31" },
+    { status: "read" },
+    { status: "reading" },
+    { status: "abandoned", finishedAt: "2026-03-01" },
+    null,
+  ];
+  for (const reading of readings) {
+    const { id } = (await ayse("POST", "/books", madonna)).body;
+    if (reading) await ayse("PUT", `/books/${id}/reading`, reading);
+  }
+  expect((await ayse("GET", "/books/stats?year=2026")).body).toEqual({
+    total: 6, finishedInYear: 1, unread: 1, reading: 1, read: 3, abandoned: 1,
+  });
+  expect((await can("GET", "/books/stats?year=2026")).body).toEqual({ ...empty, total: 6, unread: 6 });
+  expect((await ayse("GET", "/books/stats?year=x")).status).toBe(400);
+});
+
 test("books list and sort by the user's own rating", async () => {
   const ayse = await admin();
   const can = await member(ayse);

@@ -2,6 +2,7 @@ import {
   type BookDetail,
   type BookInput,
   type BookPage,
+  type BookStats,
   type Facets,
   type Reading,
   bookInputSchema,
@@ -12,6 +13,7 @@ import {
   loanReturnSchema,
   normalizeIsbn,
   readingInputSchema,
+  statsQuerySchema,
 } from "@books/shared";
 import { type SQL, and, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
@@ -214,6 +216,27 @@ export function bookRoutes(db: Db) {
         shelves: distinct(books.shelf),
       };
       return c.json(facets);
+    })
+    .get("/stats", query(statsQuerySchema), (c) => {
+      const { year } = c.req.valid("query");
+      const rows = db
+        .select({
+          status: sql<Reading["status"]>`coalesce(${readings.status}, 'unread')`,
+          count: sql<number>`count(*)`,
+          finished: sql<number>`count(case when substr(${readings.finishedAt}, 1, 4) = ${year} then 1 end)`,
+        })
+        .from(books)
+        .leftJoin(readings, and(eq(readings.bookId, books.id), eq(readings.userId, c.var.user.id)))
+        .groupBy(sql`1`)
+        .all();
+      const stats: BookStats = { total: 0, finishedInYear: 0, unread: 0, reading: 0, read: 0, abandoned: 0 };
+      for (const { status, count, finished } of rows) {
+        stats.total += count;
+        stats[status] = count;
+        // An abandoned book may have an end date too, but it was not finished.
+        if (status === "read") stats.finishedInYear = finished;
+      }
+      return c.json(stats);
     })
     .get("/:id", (c) => c.json(detail(idParam(c), c.var.user.id)))
     .post("/", jsonBody(bookInputSchema), (c) => {
