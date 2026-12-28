@@ -1,6 +1,6 @@
 import { type BookSummary, readingStatuses } from "@books/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { facetsQuery, fetchBooks } from "../api.ts";
 import { BulkDialog } from "../components/BulkDialog.tsx";
@@ -51,15 +51,24 @@ export function LibraryPage() {
   const publisher = params.get("publisher") ?? "";
   const room = params.has("noShelf") ? NONE : (params.get("room") ?? "");
 
-  const clearFilters = () => {
+  /** Replaces all filters but keeps the sort order. */
+  const resetFilters = (filters: Record<string, string> = {}) => {
     setSearch("");
     const sort = params.get("sort");
-    setParams(sort ? { sort } : {}, { replace: true });
+    setParams(sort ? { ...filters, sort } : filters, { replace: true });
   };
 
+  /** Drops the other filters, so the list has as many books as the genre table says. */
+  const showGenre = (name: string | null) => {
+    resetFilters(name === null ? { noGenre: "1" } : { genre: name });
+    setShowGenres(false);
+  };
+
+  // Reads the URL when the timer fires, so filters changed in the meantime are kept.
+  const applySearch = useEffectEvent(() => setParam("q", search));
   useEffect(() => {
     if (search === (params.get("q") ?? "")) return;
-    const timer = setTimeout(() => setParam("q", search), 250);
+    const timer = setTimeout(() => applySearch(), 250);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -189,7 +198,7 @@ export function LibraryPage() {
           {books.data && `${total} kitap`}
         </p>
         {filtered && (
-          <button className="quiet" onClick={clearFilters}>
+          <button className="quiet" onClick={() => resetFilters()}>
             Filtreleri temizle
           </button>
         )}
@@ -270,7 +279,7 @@ export function LibraryPage() {
           </button>
         </div>
       )}
-      {showGenres && <GenreDialog onClose={() => setShowGenres(false)} />}
+      {showGenres && <GenreDialog onClose={() => setShowGenres(false)} onPick={showGenre} />}
       {selected && assigning && (
         <BulkDialog
           ids={[...selected]}

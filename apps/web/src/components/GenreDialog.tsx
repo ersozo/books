@@ -3,8 +3,11 @@ import { useEffect, useRef } from "react";
 import { genreStatsQuery } from "../api.ts";
 import { Icon } from "./Icon.tsx";
 
+/** `onPick` gets the chosen genre, or null for the books without one. */
+type Props = { onClose: () => void; onPick: (genre: string | null) => void };
+
 /** Shows how many books of the whole library, regardless of filters, belong to each genre. */
-export function GenreDialog({ onClose }: { onClose: () => void }) {
+export function GenreDialog({ onClose, onPick }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { data, error } = useQuery(genreStatsQuery);
   useEffect(() => dialog.current?.showModal(), []);
@@ -45,9 +48,9 @@ export function GenreDialog({ onClose }: { onClose: () => void }) {
             </thead>
             <tbody>
               {genres.map((g) => (
-                <Row key={g.name} label={g.name} count={g.count} max={max} />
+                <Row key={g.name} label={g.name} count={g.count} max={max} onPick={() => onPick(g.name)} />
               ))}
-              {withoutGenre > 0 && <Row label="Türü yok" count={withoutGenre} max={max} none />}
+              {withoutGenre > 0 && <Row label="Türü yok" count={withoutGenre} max={max} none onPick={() => onPick(null)} />}
             </tbody>
             <tfoot>
               <tr>
@@ -67,10 +70,15 @@ export function GenreDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Row({ label, count, max, none }: { label: string; count: number; max: number; none?: boolean }) {
+type RowProps = { label: string; count: number; max: number; none?: boolean; onPick: () => void };
+
+function Row({ label, count, max, none, onPick }: RowProps) {
+  // The whole row takes the click; the button makes it reachable by keyboard, and its click bubbles up here.
   return (
-    <tr>
-      <th scope="row">{label}</th>
+    <tr onClick={onPick}>
+      <th scope="row">
+        <button type="button">{label}</button>
+      </th>
       <td aria-hidden="true">
         <div className={none ? "bar none" : "bar"} style={{ width: `${(count / max) * 100}%` }} />
       </td>

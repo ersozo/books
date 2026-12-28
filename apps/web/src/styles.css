@@ -621,7 +621,12 @@ section textarea {
   overflow-wrap: anywhere;
 }
 .genre-stats .name {
-  width: 38%;
+  width: 46%;
+}
+@media (max-width: 34rem) {
+  .genre-stats .name {
+    width: 56%;
+  }
 }
 .genre-stats .count {
   width: 3.25rem;
@@ -640,6 +645,12 @@ section textarea {
 .genre-stats tfoot :is(th, td) {
   border-top: 1px solid var(--line);
   font-weight: 700;
+}
+.genre-stats tbody tr {
+  cursor: pointer;
+}
+.genre-stats tbody :is(th, td) {
+  padding-block: 0.2rem;
 }
 .bar {
   min-width: 3px;
@@ -823,15 +834,18 @@ dd:has(.button) {
   gap: 0.4rem;
   margin-top: 0.25rem;
 }
+/* Links that filter the library. */
 .byline .button,
-dd .button {
+dd .button,
+.genre-stats tbody button {
   min-height: 2.25rem;
   padding: 0.2rem 0.9rem;
   font-size: 0.95rem;
   white-space: normal;
 }
 .byline .button:hover,
-dd .button:hover {
+dd .button:hover,
+.genre-stats tbody tr:hover button {
   background: var(--primary);
   color: var(--on-primary);
 }
