@@ -4,6 +4,7 @@ import {
   type BookPage,
   type BookStats,
   type Facets,
+  type GenreStats,
   type Reading,
   bookInputSchema,
   bookQuerySchema,
@@ -249,6 +250,27 @@ export function bookRoutes(db: Db) {
         // An abandoned book may have an end date too, but it was not finished.
         if (status === "read") stats.finishedInYear = finished;
       }
+      return c.json(stats);
+    })
+    .get("/genre-stats", (c) => {
+      const counts = db
+        .select({ name: genres.name, count: sql<number>`count(*)` })
+        .from(bookGenres)
+        .innerJoin(genres, eq(genres.id, bookGenres.genreId))
+        .groupBy(genres.id)
+        .all();
+      const tagged = db.select({ id: bookGenres.bookId }).from(bookGenres);
+      const totals = db
+        .select({
+          total: sql<number>`count(*)`,
+          withoutGenre: sql<number>`count(case when ${notInArray(books.id, tagged)} then 1 end)`,
+        })
+        .from(books)
+        .get()!;
+      const stats: GenreStats = {
+        ...totals,
+        genres: counts.sort((x, y) => y.count - x.count || byName(x.name, y.name)),
+      };
       return c.json(stats);
     })
     .get("/:id", (c) => c.json(detail(idParam(c), c.var.user.id)))

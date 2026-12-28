@@ -454,6 +454,23 @@ section textarea {
 .chips select {
   max-width: 12rem;
 }
+.chip.icon-only {
+  width: 2.75rem;
+  padding: 0;
+}
+/* Both chip groups share one row; the selects shrink to fit. Linked filters need a row of their own. */
+@media (min-width: 76rem) {
+  .chips:last-child:not(:has(.linked)) {
+    flex: 1 1 0;
+  }
+  .chips:last-child:not(:has(.linked)) > :first-child {
+    margin-left: auto;
+  }
+  .chips:last-child:not(:has(.linked)) select {
+    flex-shrink: 1;
+    min-width: 7rem;
+  }
+}
 .chip.on,
 .chips select.on {
   background-color: var(--primary);
@@ -580,6 +597,58 @@ section textarea {
 }
 .bulk::backdrop {
   background: #000a;
+}
+.genre-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.genre-head h2 {
+  margin: 0;
+}
+.genre-stats {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.genre-stats :is(th, td) {
+  padding: 0.4rem 0;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.genre-stats .name {
+  width: 38%;
+}
+.genre-stats .count {
+  width: 3.25rem;
+}
+.genre-stats th:first-child {
+  padding-right: 0.75rem;
+}
+.genre-stats :is(td, th):last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.genre-stats thead th {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.genre-stats tfoot :is(th, td) {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.bar {
+  min-width: 3px;
+  height: 0.9rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+.bar.none {
+  background: color-mix(in oklab, var(--muted) 55%, var(--surface));
 }
 .grid strong {
   line-height: 1.3;

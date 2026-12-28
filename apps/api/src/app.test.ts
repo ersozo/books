@@ -180,6 +180,24 @@ test("stats count the user's own reading states and books finished in the year",
   expect((await ayse("GET", "/books/stats?year=x")).status).toBe(400);
 });
 
+test("genre stats count a book in each of its genres", async () => {
+  const call = await admin();
+  const stats = async () => (await call("GET", "/books/genre-stats")).body;
+  expect(await stats()).toEqual({ total: 0, withoutGenre: 0, genres: [] });
+  await call("POST", "/books", { title: "A", genres: ["Roman", "Şiir"] });
+  await call("POST", "/books", { title: "B", genres: ["Roman", "Çocuk"] });
+  await call("POST", "/books", { title: "C" });
+  expect(await stats()).toEqual({
+    total: 3,
+    withoutGenre: 1,
+    genres: [
+      { name: "Roman", count: 2 },
+      { name: "Çocuk", count: 1 },
+      { name: "Şiir", count: 1 },
+    ],
+  });
+});
+
 test("books list and sort by the user's own rating", async () => {
   const ayse = await admin();
   const can = await member(ayse);

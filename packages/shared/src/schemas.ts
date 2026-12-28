@@ -146,6 +146,9 @@ export const statsQuerySchema = z.object({ year: z.string().regex(/^\d{4}$/, "Ge
 /** The household's book count and the requesting user's own reading counts. */
 export type BookStats = { total: number; finishedInYear: number } & Record<ReadingStatus, number>;
 
+/** Book counts of the whole library, largest genre first. A book counts once in each of its genres. */
+export type GenreStats = { total: number; withoutGenre: number; genres: { name: string; count: number }[] };
+
 /** Values already in use, offered as suggestions and filters. */
 export type Facets = {
   authors: string[];

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { facetsQuery, fetchBooks } from "../api.ts";
 import { BulkDialog } from "../components/BulkDialog.tsx";
 import { Cover } from "../components/Cover.tsx";
+import { GenreDialog } from "../components/GenreDialog.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { statusLabels } from "../format.ts";
 
@@ -65,6 +66,7 @@ export function LibraryPage() {
   // null means the page is not in selection mode.
   const [selected, setSelected] = useState<ReadonlySet<number> | null>(null);
   const [assigning, setAssigning] = useState(false);
+  const [showGenres, setShowGenres] = useState(false);
   const [updated, setUpdated] = useState(0);
   const listKey = params.toString();
   // A new filter hides the chosen books, and hidden books must not be changed by accident.
@@ -136,6 +138,16 @@ export function LibraryPage() {
               )
             );
           })}
+          <button
+            type="button"
+            className="chip icon-only"
+            aria-label="Tür dağılımı"
+            title="Tür dağılımı"
+            aria-haspopup="dialog"
+            onClick={() => setShowGenres(true)}
+          >
+            <Icon name="bars" />
+          </button>
           <select
             aria-label="Tür"
             className={genre ? "on" : undefined}
@@ -258,6 +270,7 @@ export function LibraryPage() {
           </button>
         </div>
       )}
+      {showGenres && <GenreDialog onClose={() => setShowGenres(false)} />}
       {selected && assigning && (
         <BulkDialog
           ids={[...selected]}
