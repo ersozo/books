@@ -40,6 +40,14 @@ test("reads the newer layout, with the date on its own row", () => {
   });
 });
 
+test("falls back to another contributor when no author is credited", () => {
+  expect(parse({ people: ["Celâl Üster (Çevirmen)", "Ayşe Kaya (Derleyici)"] })).toMatchObject({
+    authors: ["Ayşe Kaya"],
+    translator: "Celâl Üster",
+  });
+  expect(parse({ people: ["Celâl Üster (Çevirmen)"] })).toMatchObject({ authors: [] });
+});
+
 test("leaves unknown fields blank and rejects anything else", () => {
   expect(parse({ people: [], details: [], image: "javascript:alert(1)" })).toMatchObject({
     authors: [],

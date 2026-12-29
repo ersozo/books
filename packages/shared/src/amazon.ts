@@ -34,13 +34,17 @@ export function parseAmazonPage(json: string): Partial<BookInput> | null {
 
   const authors: string[] = [];
   const translators: string[] = [];
+  const others: string[] = [];
   for (const person of page.people) {
     const [, name, role] = clean(person).match(/^([^(]+?)\s*(?:\((.*)\))?[\s,]*$/) ?? [];
     if (!name) continue;
     const kind = fold(role ?? "");
     if (/cevir|translator/.test(kind)) translators.push(name);
     else if (!kind || /yazar|author/.test(kind)) authors.push(name);
+    else others.push(name);
   }
+  // Anthologies may only credit an editor or compiler; that beats an empty author.
+  if (!authors.length) authors.push(...others.slice(0, 1));
 
   const details = new Map<string, string>();
   for (const line of page.details.map(clean)) {

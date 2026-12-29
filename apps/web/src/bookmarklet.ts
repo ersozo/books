@@ -13,7 +13,11 @@ const title = text(document.querySelector("#productTitle, #ebooksProductTitle"))
 if (!title) return alert("Bu sayfada kitap bulunamadı. Önce Amazon'da kitabın kendi sayfasını aç.");
 const people = all("#bylineInfo .author").map((el) => {
   const role = text(el.querySelector(".contribution"));
-  return text(el.querySelector("a")) + " " + role;
+  // Names are usually links, but not always; the rest of the element may hold a hidden popover.
+  const link = [...el.querySelectorAll("a")].map(text).find(Boolean);
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll(".contribution, .a-popover-preload, script, style").forEach((child) => child.remove());
+  return (link || text(copy)) + " " + role;
 });
 const details = [
   ...all("#detailBullets_feature_div li, #productDetailsTable li").map(text),
