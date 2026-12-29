@@ -1,8 +1,9 @@
 import { type BookDetail, type BookInput, type LookupResult, normalizeIsbn } from "@books/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, lazy, Suspense, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { type FormEvent, type ReactNode, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api, bookQuery, facetsQuery, lookup, refreshBooks } from "../api.ts";
+import { bookFromHash, bookmarkletUrl } from "../bookmarklet.ts";
 import { Icon } from "../components/Icon.tsx";
 import { TagInput } from "../components/TagInput.tsx";
 
@@ -36,11 +37,14 @@ const isEmpty = (value: unknown) => value === null || value === "" || (Array.isA
 export function NewBookPage() {
   const navigate = useNavigate();
   // A new key remounts the form; the location carries over for shelf-by-shelf entry.
-  const [round, setRound] = useState({ key: 0, initial: EMPTY, saved: "" });
+  const { hash } = useLocation();
+  const [round, setRound] = useState(() => ({ key: 0, initial: { ...EMPTY, ...bookFromHash(hash) }, saved: "" }));
+  const imported = round.key === 0 && round.initial.title;
   return (
     <>
       <h1>Kitap ekle</h1>
       {round.saved && <p role="status">“{round.saved}” eklendi.</p>}
+      {imported && <p role="status">Bilgiler Amazon sayfasından alındı. Kaydetmeden önce kontrol et.</p>}
       <BookForm
         key={round.key}
         initial={round.initial}
@@ -53,7 +57,28 @@ export function NewBookPage() {
         }}
         allowAnother
       />
+      <AmazonHelp />
     </>
+  );
+}
+
+function AmazonHelp() {
+  return (
+    <details className="amazon-help">
+      <summary>Amazon’dan nasıl eklerim?</summary>
+      <p>
+        Aşağıdaki düğmeyi tarayıcının yer imleri çubuğuna bir kez sürükle. Sonra Amazon’da bir kitabın sayfasındayken yer
+        imine tıkla; bu form dolu açılır.
+      </p>
+      {/* React blocks javascript: links, so the address is set on the element itself. */}
+      <a
+        className="button"
+        ref={(a) => a?.setAttribute("href", bookmarkletUrl(location.origin))}
+        onClick={(e) => e.preventDefault()}
+      >
+        Kitaplığa ekle
+      </a>
+    </details>
   );
 }
 
@@ -103,6 +128,11 @@ function BookForm({ initial, save, onSaved, allowAnother }: FormProps) {
       });
     },
   });
+  // A book from the bookmarklet arrives with its ISBN: warn about copies and fill the gaps.
+  const { mutate: searchFor } = search;
+  useEffect(() => {
+    if (allowAnother && initial.isbn) searchFor(initial.isbn);
+  }, [allowAnother, initial.isbn, searchFor]);
   const submit = useMutation({
     mutationFn: () => save(book),
     onSuccess: (saved) => {
