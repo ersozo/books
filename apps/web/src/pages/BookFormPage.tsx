@@ -44,7 +44,7 @@ export function NewBookPage() {
     <>
       <h1>Kitap ekle</h1>
       {round.saved && <p role="status">“{round.saved}” eklendi.</p>}
-      {imported && <p role="status">Bilgiler Amazon sayfasından alındı. Kaydetmeden önce kontrol et.</p>}
+      {imported && <p role="status">Bilgiler mağaza sayfasından alındı. Kaydetmeden önce kontrol et.</p>}
       <BookForm
         key={round.key}
         initial={round.initial}
@@ -57,18 +57,18 @@ export function NewBookPage() {
         }}
         allowAnother
       />
-      <AmazonHelp />
+      <StoreHelp />
     </>
   );
 }
 
-function AmazonHelp() {
+function StoreHelp() {
   return (
-    <details className="amazon-help">
-      <summary>Amazon’dan nasıl eklerim?</summary>
+    <details className="store-help">
+      <summary>Amazon, Kitapyurdu veya idefix’ten nasıl eklerim?</summary>
       <p>
-        Aşağıdaki düğmeyi tarayıcının yer imleri çubuğuna bir kez sürükle. Sonra Amazon’da bir kitabın sayfasındayken yer
-        imine tıkla; bu form dolu açılır.
+        Aşağıdaki düğmeyi tarayıcının yer imleri çubuğuna bir kez sürükle. Sonra bu sitelerden birinde kitabın
+        sayfasındayken yer imine tıkla; bu form dolu açılır.
       </p>
       {/* React blocks javascript: links, so the address is set on the element itself. */}
       <a

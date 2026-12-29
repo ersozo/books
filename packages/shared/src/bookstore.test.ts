@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseAmazonPage } from "./index.ts";
+import { parseStorePage } from "./index.ts";
 
 const page = {
   title: "  Hayvan Çiftliği ",
@@ -13,11 +13,12 @@ const page = {
   ],
   image: "https://m.media-amazon.com/images/I/x.jpg",
 };
-const parse = (changes = {}) => parseAmazonPage(JSON.stringify({ ...page, ...changes }));
+const parse = (changes = {}) => parseStorePage(JSON.stringify({ ...page, ...changes }));
 
 test("reads a book from an Amazon page", () => {
   expect(parse()).toEqual({
     title: "Hayvan Çiftliği",
+    originalTitle: null,
     authors: ["George Orwell"],
     translator: "Celâl Üster",
     publisher: "Can Yayınları",
@@ -40,6 +41,44 @@ test("reads the newer layout, with the date on its own row", () => {
   });
 });
 
+test("reads a Kitapyurdu page", () => {
+  const book = parse({
+    title: "Kıyamet Gösterisi (Ciltsiz)",
+    people: ["Neil Gaiman, (Yazar)", "Terry Pratchett (Yazar)"],
+    details: [
+      "Yayınevi:İTHAKİ YAYINLARI",
+      "Çevirmen: Niran Elçi",
+      "Yayın Tarihi: 08.04.2021",
+      "Orijinal Adı: Good Omens",
+      "ISBN: 9786257650519",
+      "Dil: TÜRKÇE",
+      "Sayfa Sayısı: 448",
+    ],
+  });
+  expect(book).toMatchObject({
+    title: "Kıyamet Gösterisi",
+    originalTitle: "Good Omens",
+    authors: ["Neil Gaiman", "Terry Pratchett"],
+    translator: "Niran Elçi",
+    publisher: "İthaki Yayınları",
+    isbn: "9786257650519",
+    language: "Türkçe",
+    publishedYear: 2021,
+    pageCount: 448,
+  });
+  expect(parse({ details: ["Yayınevi: YKY"] })).toMatchObject({ publisher: "YKY" });
+});
+
+test("reads an idefix page, whose title starts with the publisher", () => {
+  const details = ["Yayınevi:Can Yayınları", "ISBN:9789750719387", "Dil:Türkçe"];
+  expect(parse({ title: "Can Yayınları Hayvan Çiftliği", people: ["George Orwell (Yazar)"], details })).toMatchObject({
+    title: "Hayvan Çiftliği",
+    publisher: "Can Yayınları",
+    isbn: "9789750719387",
+    language: "Türkçe",
+  });
+});
+
 test("falls back to another contributor when no author is credited", () => {
   expect(parse({ people: ["Celâl Üster (Çevirmen)", "Ayşe Kaya (Derleyici)"] })).toMatchObject({
     authors: ["Ayşe Kaya"],
@@ -58,5 +97,5 @@ test("leaves unknown fields blank and rejects anything else", () => {
   });
   expect(parse({ title: " " })).toBeNull();
   expect(parse({ details: "x" })).toBeNull();
-  expect(parseAmazonPage("not json")).toBeNull();
+  expect(parseStorePage("not json")).toBeNull();
 });

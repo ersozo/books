@@ -178,9 +178,9 @@ Migration dosyaları `apps/api/drizzle` altındadır ve uygulama açılırken ot
 
 Google Books yalnızca `GOOGLE_BOOKS_API_KEY` tanımlıysa kullanılır. İki kaynak da sonuç verirse Open Library'nin değerleri önceliklidir, Google Books eksikleri tamamlar. Kamera HTTPS veya localhost ister; kullanılamadığında ISBN elle yazılabilir.
 
-### Amazon'dan kitap ekleme
+### Mağaza sayfasından kitap ekleme
 
-Kitap ekle sayfasındaki yer imi (`apps/web/src/bookmarklet.ts`), kullanıcının açtığı Amazon sayfasından ham metni toplar ve `/books/new#amazon=…` adresini açar. `parseAmazonPage()` (`packages/shared/src/amazon.ts`) bu metni form değerlerine çevirir. Sunucu Amazon'a istek göndermez; `#` sonrasındaki veri de sunucuya gitmez. Amazon sayfa yapısını değiştirirse bu iki dosya güncellenir; toplama kodu değiştiyse yer imi yeniden eklenmelidir.
+Kitap ekle sayfasındaki yer imi (`apps/web/src/bookmarklet.ts`), kullanıcının açtığı Amazon, Kitapyurdu veya idefix sayfasından ham metni toplar ve `/books/new#book=…` adresini açar. `parseStorePage()` (`packages/shared/src/bookstore.ts`) bu metni form değerlerine çevirir. Sunucu bu sitelere istek göndermez; `#` sonrasındaki veri de sunucuya gitmez. Bir site sayfa yapısını değiştirirse bu iki dosya güncellenir; toplama kodu değiştiyse yer imi yeniden eklenmelidir.
 
 ## Dağıtım
 

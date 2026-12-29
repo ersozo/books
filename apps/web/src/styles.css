@@ -1009,17 +1009,17 @@ dd .button:hover,
 .book-form {
   max-width: 60rem;
 }
-.amazon-help {
+.store-help {
   max-width: 60rem;
   margin-top: 1.25rem;
 }
-.amazon-help summary {
+.store-help summary {
   width: fit-content;
   cursor: pointer;
 }
 /* Phones have no bookmarks bar to drag the button to. */
 @media (max-width: 44rem) {
-  .amazon-help {
+  .store-help {
     display: none;
   }
 }
